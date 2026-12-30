@@ -1,0 +1,19 @@
+{
+  "name": "codeglass-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CodeGlass Studio Android wrapper using Capacitor",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "android:sync": "npm run prepare:web && cap sync android",
+    "android:add": "npm run prepare:web && cap add android",
+    "android:build": "npm run prepare:web && cap sync android && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}
