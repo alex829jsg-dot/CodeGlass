@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#080b12" />
   <title>CodeGlass Studio — Router de Código Multi-Modelo</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -240,6 +241,16 @@
     #view-settings label{letter-spacing:.055em}
     #view-settings input,#view-settings textarea{font-size:13px}
     ::selection{background:rgba(91,181,199,.28);color:#f4fbff}
+    html,body{background:#080b12;overscroll-behavior-y:contain}
+    .app-shell{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(18px,env(safe-area-inset-bottom))}
+    @media(max-width:640px){
+      .app-shell{padding-left:12px;padding-right:12px;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+      .app-header{background:rgba(8,11,18,.96);border:0;border-radius:0;box-shadow:none;padding:8px 4px;min-height:58px}
+      .app-header nav{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:60;width:auto;display:flex;justify-content:space-around;padding:6px;border-radius:20px;background:rgba(15,22,34,.96);border:1px solid rgba(148,163,184,.2);box-shadow:0 12px 36px rgba(0,0,0,.42);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+      .app-header nav button{flex:1;justify-content:center;flex-direction:column;gap:3px;padding:7px 4px;font-size:10px}
+      .app-header nav button i{width:17px;height:17px}
+      .status-strip{margin:2px 0 8px}
+    }
     *{scrollbar-width:thin;scrollbar-color:rgba(112,139,160,.35) transparent}
     *::-webkit-scrollbar{width:7px;height:7px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:rgba(112,139,160,.28);border-radius:99px}
 
@@ -275,6 +286,7 @@
           <i data-lucide="layers" class="w-3.5 h-3.5"></i>
           <span>Modelos</span>
         </button>
+        <button id="tab-files" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap"><i data-lucide="folder" class="w-3.5 h-3.5"></i><span>Archivos</span></button>
         <button id="tab-settings" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
           <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
           <span>Claves</span>
@@ -356,7 +368,19 @@
       <div id="models-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
     </section>
 
-    <!-- VIEW 3: CLAVES -->
+    <!-- VIEW 3: ARCHIVOS -->
+    <section id="view-files" class="hidden flex-1 flex-col gap-4">
+      <div class="glass rounded-3xl p-5">
+        <div class="flex items-center gap-3"><div class="welcome-mark flex items-center justify-center"><i data-lucide="folder-open" class="w-6 h-6"></i></div><div><h2 class="text-lg font-semibold">Biblioteca de archivos</h2><p class="text-xs text-slate-400 mt-1">Prepara documentos y código para tu próxima conversación.</p></div></div>
+        <label for="file-picker" class="mt-5 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-500/40 bg-slate-900/40 px-4 py-8 text-center cursor-pointer"><i data-lucide="upload-cloud" class="w-7 h-7 text-cyan-200"></i><span class="text-sm font-medium">Seleccionar archivos</span><span class="text-xs text-slate-400">Texto, Markdown, código, JSON y CSV · Máximo 5 MB cada uno</span></label>
+        <input id="file-picker" type="file" multiple class="hidden" accept=".txt,.md,.js,.ts,.jsx,.tsx,.html,.css,.json,.py,.java,.c,.cpp,.h,.cs,.go,.rs,.sql,.xml,.yaml,.yml,.csv,.sh,.log,text/plain,application/json,text/csv" />
+      </div>
+      <div class="flex items-center justify-between"><div><h3 class="text-sm font-semibold">Archivos preparados</h3><p id="files-summary" class="text-xs text-slate-500">Ningún archivo añadido</p></div><button id="btn-clear-files" class="glass-pill rounded-xl px-3 py-2 text-xs" disabled>Vaciar</button></div>
+      <div id="files-list" class="flex flex-col gap-2"></div>
+      <p class="text-[11px] text-slate-500">Los archivos se leen localmente y solo se incluyen en la petición cuando envías un mensaje. Se eliminan al cerrar la sesión.</p>
+    </section>
+
+    <!-- VIEW 4: CLAVES -->
     <section id="view-settings" class="hidden flex-1 flex-col gap-3">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
@@ -574,7 +598,7 @@
           }
 
           const base = createDefaultState();
-          const allowedTabs = ['studio', 'models', 'settings'];
+          const allowedTabs = ['studio', 'models', 'files', 'settings'];
           const allowedStatuses = ['ready', 'ok', 'trying', 'limited', 'error'];
           const validModels = Array.isArray(parsed.models)
             ? parsed.models.filter(model =>
@@ -647,6 +671,7 @@
 
       let state = loadState();
       let isSending = false;
+      let attachedFiles = [];
       let pendingConfirm = null;
       let toastTimer = null;
 
@@ -786,8 +811,10 @@
       }
 
       async function handleSendPrompt(promptText) {
-        const trimmed = promptText.trim();
-        if (!trimmed || isSending) return;
+        const basePrompt = promptText.trim();
+        if (!basePrompt || isSending) return;
+        const fileContext = attachedFiles.map(file => '\n\n--- Archivo: ' + file.name + ' ---\n' + file.content).join('');
+        const trimmed = basePrompt + (fileContext ? '\n\nCONTENIDO DE ARCHIVOS ADJUNTOS:' + fileContext : '');
 
         const enabledModels = state.models.filter(m => m.enabled);
         if (enabledModels.length === 0) {
@@ -1214,7 +1241,7 @@
       }
 
       function renderTabs() {
-        ['studio', 'models', 'settings'].forEach(tab => {
+        ['studio', 'models', 'files', 'settings'].forEach(tab => {
           const btn = document.getElementById(`tab-${tab}`);
           const view = document.getElementById(`view-${tab}`);
           if (state.activeTab === tab) {
@@ -1237,10 +1264,11 @@
         renderPipeline();
         renderChat();
         renderModels();
+        renderFiles();
         renderSettings();
       }
 
-      ['studio', 'models', 'settings'].forEach(tab => {
+      ['studio', 'models', 'files', 'settings'].forEach(tab => {
         document.getElementById(`tab-${tab}`).addEventListener('click', () => {
           state.activeTab = tab;
           saveState();
@@ -1248,6 +1276,30 @@
           if (window.lucide) window.lucide.createIcons();
         });
       });
+
+      function renderFiles() {
+        const list = document.getElementById('files-list');
+        if (!list) return;
+        document.getElementById('files-summary').textContent = attachedFiles.length ? attachedFiles.length + ' archivo(s) listos para adjuntar' : 'Ningún archivo añadido';
+        document.getElementById('btn-clear-files').disabled = attachedFiles.length === 0;
+        list.innerHTML = attachedFiles.map((file, index) => '<article class="glass rounded-2xl p-3 flex items-center gap-3"><i data-lucide="file-text" class="w-5 h-5 text-cyan-200"></i><div class="min-w-0 flex-1"><p class="text-sm truncate">' + escapeHtml(file.name) + '</p><p class="text-xs text-slate-500">' + (file.size / 1024).toFixed(1) + ' KB</p></div><button class="remove-file glass-pill rounded-lg px-3 py-2 text-xs" data-index="' + index + '">Quitar</button></article>').join('');
+        list.querySelectorAll('.remove-file').forEach(button => button.addEventListener('click', () => { attachedFiles.splice(Number(button.dataset.index), 1); renderFiles(); }));
+        if (window.lucide) window.lucide.createIcons();
+      }
+      document.getElementById('file-picker').addEventListener('change', async event => {
+        for (const file of Array.from(event.target.files || [])) {
+          if (attachedFiles.length >= 10) { showToast('Máximo 10 archivos'); break; }
+          if (file.size > 5 * 1024 * 1024) { showToast(file.name + ' supera 5 MB'); continue; }
+          try {
+            const content = await file.text();
+            if (content.includes(String.fromCharCode(0))) { showToast(file.name + ' no es un archivo de texto'); continue; }
+            attachedFiles.push({name:file.name,size:file.size,content});
+          } catch (error) { showToast('No se pudo leer ' + file.name); }
+        }
+        event.target.value = '';
+        renderFiles();
+      });
+      document.getElementById('btn-clear-files').addEventListener('click', () => { attachedFiles = []; renderFiles(); });
 
       document.getElementById('btn-go-keys').addEventListener('click', () => {
         state.activeTab = 'settings';
