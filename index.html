@@ -183,6 +183,23 @@
         transition-duration: 0.01ms !important;
       }
     }
+    /* Refined CodeGlass workspace */
+    :root { --bg-base:#080b12; --glass-bg:rgba(18,24,37,.58); --glass-bg-strong:rgba(17,23,36,.88); --glass-border:rgba(148,163,184,.13); --glass-highlight:rgba(255,255,255,.07); --text-main:#edf2fa; }
+    .aurora-bg { background:radial-gradient(ellipse at 50% -20%,rgba(43,83,130,.18),transparent 55%),#080b12; }
+    .orb { opacity:.16; filter:blur(100px); } .orb-1{background:#247d91}.orb-2{background:#5650a0}.orb-3{background:#1c526e}
+    .glass,.glass-strong { backdrop-filter:blur(18px) saturate(125%);-webkit-backdrop-filter:blur(18px) saturate(125%);box-shadow:0 12px 32px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.045);border-color:rgba(148,163,184,.12); }
+    .glass-pill { background:rgba(255,255,255,.035);border-color:rgba(148,163,184,.13);box-shadow:none; } .glass-pill:hover{background:rgba(255,255,255,.075);border-color:rgba(148,163,184,.22)}
+    .glass-pill-active { background:rgba(103,194,211,.13);border-color:rgba(103,194,211,.25);color:#b9edf5;box-shadow:none; }
+    .btn-primary { background:#b8e8ee;color:#07131a;border:1px solid rgba(255,255,255,.25);box-shadow:0 5px 18px rgba(78,190,205,.12); } .btn-primary:hover:not(:disabled){background:#d1f3f6;box-shadow:0 7px 22px rgba(78,190,205,.18)}
+    .glass-input{background:rgba(5,9,16,.72);border-color:rgba(148,163,184,.17);box-shadow:none}.glass-input:focus{border-color:rgba(103,194,211,.55);box-shadow:0 0 0 3px rgba(103,194,211,.1)}
+    .app-shell{min-height:100dvh}.app-header{min-height:66px}.status-strip{color:#94a3b8}.studio-toolbar{min-height:34px}
+    .pipeline-disclosure{position:relative}.pipeline-disclosure>summary::-webkit-details-marker{display:none}.pipeline-popover{position:absolute;z-index:20;top:100%;left:0;width:min(480px,calc(100vw - 32px));box-shadow:0 18px 50px rgba(0,0,0,.48)}
+    .chat-surface{padding:clamp(12px,2.5vw,28px);border-top:1px solid rgba(148,163,184,.09)}.composer-shell{background:rgba(16,22,34,.94);border-color:rgba(148,163,184,.17)}
+    #prompt-input{min-height:58px;max-height:180px}#prompt-input::placeholder{color:#718096}.composer-footer{gap:8px}
+    #chat-panel>.flex-1{min-height:320px}#chat-panel>.flex-1 h2{font-size:clamp(20px,3vw,28px);letter-spacing:-.045em}#chat-panel>.flex-1 p{max-width:430px;color:#8d9bad;line-height:1.75}
+    #chat-panel>.flex-1>div:first-child{width:48px;height:48px;border-radius:16px;background:rgba(103,194,211,.1);border:1px solid rgba(103,194,211,.16)}#chat-panel>.flex-1>div:first-child i{color:#a9e4ec}
+    #chat-panel .rounded-tl-sm{background:rgba(20,27,41,.82);border-color:rgba(148,163,184,.12)}#chat-panel .rounded-tr-sm{background:rgba(61,130,145,.2)!important;border-color:rgba(103,194,211,.2)!important}#chat-panel pre{background:rgba(3,7,13,.72)}
+    @media(max-width:640px){.app-shell{padding-top:10px;padding-bottom:12px;gap:10px}.app-header{border-radius:18px;padding:10px 12px}.app-header nav{width:100%;justify-content:space-between}.app-header nav button{flex:1;justify-content:center;padding:8px 7px}.status-strip{padding:2px 3px}.studio-toolbar{padding:0 2px}.chat-surface{min-height:42vh}.composer-shell{border-radius:22px}.composer-footer span:last-child{display:none}}
   </style>
 </head>
 <body class="antialiased">
@@ -192,9 +209,9 @@
     <div class="orb orb-3"></div>
   </div>
 
-  <div class="relative z-10 min-h-screen flex flex-col max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-5 gap-3 sm:gap-4">
+  <div class="app-shell relative z-10 min-h-screen flex flex-col max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5 gap-3 sm:gap-4">
     <!-- Header -->
-    <header class="glass-strong rounded-3xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <header class="app-header glass-strong rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
              style="background: linear-gradient(135deg, rgba(92,225,230,0.32), rgba(182,120,255,0.35)); border: 1px solid rgba(255,255,255,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);">
@@ -202,7 +219,7 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight truncate">CodeGlass Studio</h1>
-          <p class="text-xs text-slate-300/70 truncate">Router de código multi-modelo</p>
+          <p class="text-xs text-slate-300/70 truncate">Tu espacio de desarrollo con IA</p>
         </div>
       </div>
 
@@ -223,7 +240,7 @@
     </header>
 
     <!-- Status Bar -->
-    <div class="glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="status-strip px-1 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span id="status-dot" class="status-dot bg-amber-300 shrink-0"></span>
         <span id="status-label" class="font-medium text-slate-100 truncate" role="status" aria-live="polite" aria-atomic="true">Configura tus claves API en la pestaña Claves</span>
@@ -237,31 +254,38 @@
 
     <!-- VIEW 1: STUDIO -->
     <main id="view-studio" class="flex-1 flex flex-col gap-3 min-h-0">
-      <section class="glass rounded-3xl p-3 sm:p-4">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-medium uppercase tracking-wider text-slate-300/75 flex items-center gap-1.5">
+      <div class="studio-toolbar flex items-center justify-between gap-3">
+        <details class="pipeline-disclosure min-w-0">
+          <summary class="glass-pill rounded-full px-3 py-2 text-xs flex items-center gap-2 cursor-pointer list-none">
             <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-300"></i>
-            Orden de rotación real
-          </span>
-          <button id="btn-go-keys" class="glass-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-cyan-200 flex items-center gap-1">
-            <i data-lucide="key-round" class="w-3 h-3"></i>
-            Configurar claves
-          </button>
-        </div>
-        <div id="pipeline-strip" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
-      </section>
+            <span>Cadena de modelos</span>
+            <span id="chain-summary-inline" class="text-slate-400">0 listos</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+          </summary>
+          <div class="pipeline-popover glass-strong rounded-2xl p-3 mt-2">
+            <div id="pipeline-strip" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+            <button id="btn-go-keys" class="mt-2 text-xs text-cyan-300 flex items-center gap-1">
+              <i data-lucide="key-round" class="w-3 h-3"></i> Configurar claves
+            </button>
+          </div>
+        </details>
+        <span class="text-[11px] text-slate-400">Workspace · CodeGlass AI</span>
+      </div>
 
-      <section id="chat-panel" class="glass rounded-3xl p-3 sm:p-5 flex-1 flex flex-col gap-4 min-h-[340px] max-h-[56vh] overflow-y-auto"></section>
+      <section id="chat-panel" class="chat-surface flex-1 flex flex-col gap-5 min-h-[340px] overflow-y-auto"></section>
 
-      <section class="glass-strong rounded-3xl p-3 sm:p-4">
+      <section class="composer-shell glass-strong rounded-3xl p-2.5 sm:p-3">
         <form id="prompt-form" class="flex items-end gap-2">
-          <textarea id="prompt-input" rows="2" placeholder="Escribe qué código necesitas..."
-                    class="glass-input flex-1 rounded-2xl px-4 py-2.5 text-sm resize-none leading-relaxed"></textarea>
-          <button id="send-btn" type="submit" class="btn-primary h-11 px-4 sm:px-5 rounded-2xl flex items-center gap-1.5 shrink-0">
-            <span class="hidden sm:inline text-sm">Enviar</span>
-            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          <textarea id="prompt-input" rows="2" placeholder="Describe lo que quieres construir..."
+                    class="glass-input flex-1 rounded-2xl px-4 py-3 text-sm resize-none leading-relaxed"></textarea>
+          <button id="send-btn" type="submit" class="btn-primary h-12 w-12 rounded-2xl flex items-center justify-center shrink-0" aria-label="Enviar mensaje" title="Enviar">
+            <i data-lucide="arrow-up" class="w-5 h-5"></i>
           </button>
         </form>
+        <div class="composer-footer flex items-center justify-between px-2 pt-2">
+          <span class="text-[10px] text-slate-500">Enter para enviar · Shift + Enter para nueva línea</span>
+          <span class="text-[10px] text-slate-500">Los modelos pueden cometer errores</span>
+        </div>
       </section>
     </main>
 
