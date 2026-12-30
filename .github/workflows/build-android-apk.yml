@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: codeglass-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build debug APK
@@ -30,6 +34,11 @@ jobs:
 
       - name: Install dependencies
         run: npm install
+
+      - name: Validate inline JavaScript
+        run: |
+          node -e "const fs=require('node:fs');const html=fs.readFileSync('index.html','utf8');const scripts=[...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m=>m[1]).filter(s=>s.trim());if(!scripts.length)throw new Error('No inline JavaScript found');fs.writeFileSync('/tmp/codeglass-inline.js',scripts.join('\\n'));"
+          node --check /tmp/codeglass-inline.js
 
       - name: Prepare web assets
         run: npm run prepare:web
