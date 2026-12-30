@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeGlass Studio — Router de Código Multi-Modelo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    :root {
+      --bg-base: #060913;
+      --glass-bg: rgba(255, 255, 255, 0.068);
+      --glass-bg-strong: rgba(18, 24, 42, 0.64);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.28);
+      --text-main: #f3f6fc;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-base);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(44, 65, 160, 0.28), transparent 45%),
+        radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.20), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(168, 85, 247, 0.22), transparent 50%),
+        #060913;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(72px);
+      opacity: 0.55;
+      animation: floatOrb 18s ease-in-out infinite alternate;
+    }
+
+    .orb-1 {
+      width: 38vw; height: 38vw; min-width: 260px; min-height: 260px;
+      top: -10%; left: -8%;
+      background: radial-gradient(circle, rgba(92, 225, 230, 0.65), rgba(56, 128, 255, 0.15) 70%);
+    }
+
+    .orb-2 {
+      width: 36vw; height: 36vw; min-width: 240px; min-height: 240px;
+      top: 18%; right: -10%;
+      background: radial-gradient(circle, rgba(168, 108, 255, 0.6), rgba(99, 102, 241, 0.18) 70%);
+      animation-delay: -6s;
+    }
+
+    .orb-3 {
+      width: 34vw; height: 34vw; min-width: 220px; min-height: 220px;
+      bottom: -14%; left: 28%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.52), rgba(45, 212, 191, 0.15) 70%);
+      animation-delay: -11s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(4vw, 3vh) scale(1.08); }
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 18px 46px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.19);
+      box-shadow:
+        0 20px 52px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: all 0.22s ease;
+    }
+
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .glass-pill-active {
+      background: linear-gradient(135deg, rgba(92, 225, 230, 0.28), rgba(124, 140, 255, 0.30));
+      border-color: rgba(255, 255, 255, 0.36);
+      color: #ffffff;
+      box-shadow:
+        0 8px 24px rgba(56, 189, 248, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    }
+
+    .glass-input {
+      background: rgba(5, 8, 18, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(92, 225, 230, 0.65);
+      box-shadow: 0 0 0 3px rgba(92, 225, 230, 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(92, 225, 230, 0.92), rgba(124, 140, 255, 0.95));
+      color: #061021;
+      font-weight: 600;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 10px 28px rgba(92, 225, 230, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 32px rgba(92, 225, 230, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; }
+    .fade-in { animation: fadeSlide 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="relative z-10 min-h-screen flex flex-col max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-5 gap-3 sm:gap-4">
+    <!-- Header -->
+    <header class="glass-strong rounded-3xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+             style="background: linear-gradient(135deg, rgba(92,225,230,0.32), rgba(182,120,255,0.35)); border: 1px solid rgba(255,255,255,0.28); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);">
+          <i data-lucide="sparkles" class="w-5 h-5 text-cyan-200"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight truncate">CodeGlass Studio</h1>
+          <p class="text-xs text-slate-300/70 truncate">Router de código multi-modelo</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1.5 glass-pill p-1 rounded-full" aria-label="Vistas principales">
+        <button id="tab-studio" class="nav-tab glass-pill-active px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+          <span>Studio</span>
+        </button>
+        <button id="tab-models" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Modelos</span>
+        </button>
+        <button id="tab-settings" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+          <span>Claves</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Status Bar -->
+    <div class="glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="status-dot" class="status-dot bg-amber-300 shrink-0"></span>
+        <span id="status-label" class="font-medium text-slate-100 truncate">Configura tus claves API en la pestaña Claves</span>
+      </div>
+      <div class="flex items-center gap-3 text-slate-300/80">
+        <span id="chain-summary" class="truncate">0 listos</span>
+        <span class="hidden sm:inline text-white/25">|</span>
+        <span id="total-calls" class="font-mono text-cyan-200">0 llamadas</span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: STUDIO -->
+    <main id="view-studio" class="flex-1 flex flex-col gap-3 min-h-0">
+      <section class="glass rounded-3xl p-3 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-300/75 flex items-center gap-1.5">
+            <i data-lucide="git-branch" class="w-3.5 h-3.5 text-cyan-300"></i>
+            Orden de rotación real
+          </span>
+          <button id="btn-go-keys" class="glass-pill px-2.5 py-1 rounded-full text-[11px] font-medium text-cyan-200 flex items-center gap-1">
+            <i data-lucide="key-round" class="w-3 h-3"></i>
+            Configurar claves
+          </button>
+        </div>
+        <div id="pipeline-strip" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+      </section>
+
+      <section id="chat-panel" class="glass rounded-3xl p-3 sm:p-5 flex-1 flex flex-col gap-4 min-h-[340px] max-h-[56vh] overflow-y-auto"></section>
+
+      <section class="glass-strong rounded-3xl p-3 sm:p-4">
+        <form id="prompt-form" class="flex items-end gap-2">
+          <textarea id="prompt-input" rows="2" placeholder="Escribe qué código necesitas..."
+                    class="glass-input flex-1 rounded-2xl px-4 py-2.5 text-sm resize-none leading-relaxed"></textarea>
+          <button id="send-btn" type="submit" class="btn-primary h-11 px-4 sm:px-5 rounded-2xl flex items-center gap-1.5 shrink-0">
+            <span class="hidden sm:inline text-sm">Enviar</span>
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <!-- VIEW 2: MODELOS -->
+    <section id="view-models" class="hidden flex-1 flex-col gap-3">
+      <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-semibold">Cadena de modelos de código</h2>
+          <p class="text-xs sm:text-sm text-slate-300/75 mt-0.5">
+            Si un modelo devuelve <span class="font-mono text-amber-200">429</span>, timeout o error de red, salta automáticamente al siguiente modelo activo con clave.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-reset-status" class="glass-pill px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Reiniciar estados
+          </button>
+          <button id="btn-open-add-model" class="btn-primary px-3.5 py-1.5 rounded-full text-xs flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            Añadir modelo
+          </button>
+        </div>
+      </div>
+
+      <div id="models-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW 3: CLAVES -->
+    <section id="view-settings" class="hidden flex-1 flex-col gap-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
+          <div>
+            <h2 class="text-base font-semibold">Claves API</h2>
+            <p class="text-xs text-slate-300/70 mt-0.5">Se guardan únicamente en tu navegador (<span class="font-mono">localStorage</span>). Nunca se suben a GitHub.</p>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div>
+              <label for="key-gemini" class="text-xs font-medium text-slate-200/85 block mb-1">Google AI Studio (<span class="font-mono text-cyan-200">GEMINI_API_KEY</span>)</label>
+              <div class="flex gap-2">
+                <input id="key-gemini" type="password" placeholder="AIza..." class="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-mono" autocomplete="off" />
+                <button type="button" class="toggle-vis glass-pill px-3 rounded-xl text-xs" data-target="key-gemini">Ver</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="key-groq" class="text-xs font-medium text-slate-200/85 block mb-1">Groq (<span class="font-mono text-cyan-200">GROQ_API_KEY</span>)</label>
+              <div class="flex gap-2">
+                <input id="key-groq" type="password" placeholder="gsk_..." class="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-mono" autocomplete="off" />
+                <button type="button" class="toggle-vis glass-pill px-3 rounded-xl text-xs" data-target="key-groq">Ver</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="key-openrouter" class="text-xs font-medium text-slate-200/85 block mb-1">OpenRouter (<span class="font-mono text-cyan-200">OPENROUTER_API_KEY</span>)</label>
+              <div class="flex gap-2">
+                <input id="key-openrouter" type="password" placeholder="sk-or-..." class="glass-input flex-1 rounded-xl px-3 py-2 text-xs font-mono" autocomplete="off" />
+                <button type="button" class="toggle-vis glass-pill px-3 rounded-xl text-xs" data-target="key-openrouter">Ver</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button id="btn-save-keys" class="btn-primary px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              Guardar configuración
+            </button>
+            <button id="btn-clear-keys" class="glass-pill px-4 py-2 rounded-xl text-xs text-rose-200 flex items-center gap-1.5">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              Borrar claves
+            </button>
+          </div>
+        </div>
+
+        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
+          <div>
+            <h2 class="text-base font-semibold">Reglas del asistente de código</h2>
+            <p class="text-xs text-slate-300/70 mt-0.5">Se envía como mensaje de sistema en cada petición real.</p>
+          </div>
+
+          <textarea id="system-prompt-input" rows="5" class="glass-input rounded-2xl p-3 text-xs leading-relaxed font-mono"></textarea>
+
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-slate-200/85 font-medium">Temperatura</span>
+              <span id="temp-value" class="font-mono text-cyan-200">0.2</span>
+            </div>
+            <input id="temp-slider" type="range" min="0" max="1" step="0.1" value="0.2" class="w-full accent-cyan-300 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>0.0 Exacto</span>
+              <span>0.5 Equilibrado</span>
+              <span>1.0 Creativo</span>
+            </div>
+          </div>
+
+          <div class="glass-pill rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-medium text-slate-100">Limpiar historial de chat</p>
+              <p class="text-[11px] text-slate-300/70">Borra solo los mensajes; conserva tus claves.</p>
+            </div>
+            <button id="btn-clear-chat" class="glass-pill px-3 py-1.5 rounded-xl text-xs text-amber-200 whitespace-nowrap">
+              Limpiar chat
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add Model Modal -->
+  <div id="add-model-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-strong rounded-3xl p-5 w-full max-w-md flex flex-col gap-3 fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Añadir modelo compatible con OpenAI</h3>
+        <button id="btn-close-modal" class="glass-pill w-8 h-8 rounded-full flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="add-model-form" class="flex flex-col gap-3">
+        <div>
+          <label class="text-xs text-slate-300 block mb-1" for="new-model-name">Nombre visible</label>
+          <input id="new-model-name" required placeholder="Ej. Mi modelo OpenRouter" class="glass-input w-full rounded-xl px-3 py-2 text-xs" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 block mb-1" for="new-model-id">ID del modelo</label>
+          <input id="new-model-id" required placeholder="Ej. proveedor/modelo:free" class="glass-input w-full rounded-xl px-3 py-2 text-xs font-mono" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-300 block mb-1" for="new-model-provider">Proveedor de clave</label>
+          <select id="new-model-provider" class="glass-input w-full rounded-xl px-3 py-2 text-xs">
+            <option value="gemini" class="bg-slate-900">Google AI Studio (GEMINI_API_KEY)</option>
+            <option value="groq" class="bg-slate-900">Groq (GROQ_API_KEY)</option>
+            <option value="openrouter" class="bg-slate-900">OpenRouter (OPENROUTER_API_KEY)</option>
+          </select>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btn-cancel-modal" class="glass-pill px-4 py-2 rounded-xl text-xs">Cancelar</button>
+          <button type="submit" class="btn-primary px-4 py-2 rounded-xl text-xs">Agregar a cadena</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="glass-strong rounded-3xl p-5 w-full max-w-sm flex flex-col gap-4 fade-in">
+      <div>
+        <h3 id="confirm-title" class="text-base font-semibold">Confirmar acción</h3>
+        <p id="confirm-desc" class="text-xs text-slate-300/80 mt-1"></p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="glass-pill px-4 py-2 rounded-xl text-xs">Cancelar</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/85 hover:bg-rose-500 text-white transition">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden glass-strong px-4 py-2 rounded-full text-xs font-medium text-cyan-100 fade-in pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'codeglass_studio_prod_v1';
+      const REQUEST_TIMEOUT_MS = 20000;
+      const DEFAULT_SYSTEM_PROMPT =
+        'Eres un ingeniero de software experto. Entrega código limpio, sin any innecesarios, con manejo explícito de errores y explicaciones breves de los cambios clave.';
+
+      const PROVIDER_ENDPOINTS = {
+        gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+        groq: 'https://api.groq.com/openai/v1/chat/completions',
+        openrouter: 'https://openrouter.ai/api/v1/chat/completions'
+      };
+
+      const PROVIDER_LABELS = {
+        gemini: 'Google AI Studio',
+        groq: 'Groq',
+        openrouter: 'OpenRouter'
+      };
+
+      const DEFAULT_MODELS = [
+        {
+          id: 'm-gemini-flash',
+          name: 'Gemini 3.8 Flash',
+          modelId: 'gemini-3.8-flash',
+          provider: 'gemini',
+          badge: 'Contexto 1M',
+          enabled: true,
+          status: 'ready',
+          hits: 0
+        },
+        {
+          id: 'm-gemini-lite',
+          name: 'Gemini 3.5 Flash-Lite',
+          modelId: 'gemini-3.5-flash-lite',
+          provider: 'gemini',
+          badge: 'Respaldo rápido',
+          enabled: true,
+          status: 'ready',
+          hits: 0
+        },
+        {
+          id: 'm-groq-oss',
+          name: 'GPT-OSS 120B',
+          modelId: 'openai/gpt-oss-120b',
+          provider: 'groq',
+          badge: 'Alta velocidad',
+          enabled: true,
+          status: 'ready',
+          hits: 0
+        },
+        {
+          id: 'm-openrouter-free',
+          name: 'OpenRouter Free',
+          modelId: 'meta-llama/llama-3.3-70b-instruct:free',
+          provider: 'openrouter',
+          badge: 'Editable :free',
+          enabled: true,
+          status: 'ready',
+          hits: 0
+        }
+      ];
+
+      function createDefaultState() {
+        return {
+          activeTab: 'studio',
+          temperature: 0.2,
+          systemPrompt: DEFAULT_SYSTEM_PROMPT,
+          keys: { gemini: '', groq: '', openrouter: '' },
+          models: DEFAULT_MODELS.map(m => ({ ...m })),
+          totalCalls: 0,
+          messages: []
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const base = createDefaultState();
+          return {
+            ...base,
+            ...parsed,
+            keys: { ...base.keys, ...(parsed.keys || {}) },
+            models: Array.isArray(parsed.models) && parsed.models.length > 0 ? parsed.models : base.models,
+            messages: Array.isArray(parsed.messages) ? parsed.messages : []
+          };
+        } catch (err) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Local storage unavailable — continue in memory.
+        }
+      }
+
+      let state = loadState();
+      let isSending = false;
+      let pendingConfirm = null;
+      let toastTimer = null;
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('Código copiado'),
+            () => fallbackCopy(text)
+          );
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Código copiado');
+        } catch (err) {
+          showToast('No se pudo copiar');
+        }
+      }
+
+      function openConfirm(title, desc, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-desc').textContent = desc;
+        pendingConfirm = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        pendingConfirm = null;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function parseReplyBlocks(rawContent) {
+        const blocks = [];
+        const codeRegex = /```([\w-]*)\n([\s\S]*?)```/g;
+        let lastIndex = 0;
+        let match;
+        while ((match = codeRegex.exec(rawContent)) !== null) {
+          const before = rawContent.slice(lastIndex, match.index).trim();
+          if (before) blocks.push({ type: 'text', content: before });
+          blocks.push({ type: 'code', lang: match[1] || 'código', content: match[2].trim() });
+          lastIndex = codeRegex.lastIndex;
+        }
+        const tail = rawContent.slice(lastIndex).trim();
+        if (tail) blocks.push({ type: 'text', content: tail });
+        return blocks.length > 0 ? blocks : [{ type: 'text', content: rawContent.trim() }];
+      }
+
+      function hasKeyFor(provider) {
+        return Boolean((state.keys[provider] || '').trim());
+      }
+
+      async function callProviderModel(model, userPrompt) {
+        const apiKey = (state.keys[model.provider] || '').trim();
+        if (!apiKey) {
+          throw new Error('Sin clave API');
+        }
+        const endpoint = PROVIDER_ENDPOINTS[model.provider];
+        if (!endpoint) {
+          throw new Error('Proveedor no soportado');
+        }
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify({
+              model: model.modelId,
+              temperature: Number(state.temperature),
+              messages: [
+                { role: 'system', content: state.systemPrompt },
+                { role: 'user', content: userPrompt }
+              ]
+            }),
+            signal: controller.signal
+          });
+
+          if (res.status === 429) {
+            throw new Error('429 límite alcanzado');
+          }
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          const content =
+            data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content
+              ? String(data.choices[0].message.content)
+              : '';
+          if (!content.trim()) {
+            throw new Error('Respuesta vacía');
+          }
+          return content;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error('Timeout agotado');
+          }
+          throw err;
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function handleSendPrompt(promptText) {
+        const trimmed = promptText.trim();
+        if (!trimmed || isSending) return;
+
+        const enabledModels = state.models.filter(m => m.enabled);
+        if (enabledModels.length === 0) {
+          showToast('Activa al menos un modelo en Modelos');
+          return;
+        }
+
+        const readyModels = enabledModels.filter(m => hasKeyFor(m.provider));
+        if (readyModels.length === 0) {
+          state.activeTab = 'settings';
+          saveState();
+          renderTabs();
+          showToast('Agrega al menos una API key para empezar');
+          return;
+        }
+
+        isSending = true;
+        document.getElementById('send-btn').disabled = true;
+
+        state.messages.push({
+          id: 'u-' + Date.now(),
+          role: 'user',
+          text: trimmed
+        });
+        renderChat();
+
+        const trace = [];
+        let succeeded = false;
+
+        for (const model of enabledModels) {
+          if (!hasKeyFor(model.provider)) {
+            trace.push({ name: model.name, ok: false, note: 'Sin clave' });
+            continue;
+          }
+
+          model.status = 'trying';
+          renderPipeline();
+          renderModels();
+
+          try {
+            const rawReply = await callProviderModel(model, trimmed);
+            model.status = 'ok';
+            model.hits = (model.hits || 0) + 1;
+            state.totalCalls += 1;
+            trace.push({ name: model.name, ok: true, note: 'OK' });
+
+            state.messages.push({
+              id: 'a-' + Date.now(),
+              role: 'assistant',
+              modelName: model.name,
+              modelId: model.modelId,
+              trace,
+              raw: rawReply
+            });
+            succeeded = true;
+            break;
+          } catch (err) {
+            const msg = err && err.message ? err.message : 'Error de red';
+            model.status = msg.includes('429') ? 'limited' : 'error';
+            trace.push({ name: model.name, ok: false, note: msg });
+          }
+        }
+
+        if (!succeeded) {
+          state.messages.push({
+            id: 'e-' + Date.now(),
+            role: 'assistant',
+            modelName: 'Sin respuesta',
+            trace,
+            raw: 'Ningún modelo respondió. Verifica tus claves API, los IDs de modelo o si alcanzaste el límite diario (429).'
+          });
+        }
+
+        isSending = false;
+        document.getElementById('send-btn').disabled = false;
+        saveState();
+        renderAll();
+      }
+
+      function renderStatusBar() {
+        const dot = document.getElementById('status-dot');
+        const label = document.getElementById('status-label');
+        const summary = document.getElementById('chain-summary');
+        const calls = document.getElementById('total-calls');
+        const readyCount = state.models.filter(m => m.enabled && hasKeyFor(m.provider)).length;
+
+        if (readyCount > 0) {
+          dot.className = 'status-dot bg-emerald-400 shrink-0';
+          label.textContent = `Conectado · ${readyCount} ${readyCount === 1 ? 'modelo listo' : 'modelos listos'} con API real`;
+        } else {
+          dot.className = 'status-dot bg-amber-300 shrink-0';
+          label.textContent = 'Agrega tus API keys en la pestaña Claves';
+        }
+        summary.textContent = `${readyCount} de ${state.models.length} listos`;
+        calls.textContent = `${state.totalCalls} ${state.totalCalls === 1 ? 'llamada' : 'llamadas'}`;
+      }
+
+      function statusBadgeClass(status, enabled, ready) {
+        if (!enabled) return 'bg-slate-500/25 text-slate-400 border-white/10';
+        if (!ready) return 'bg-slate-500/20 text-slate-300 border-white/15';
+        if (status === 'ok') return 'bg-emerald-500/20 text-emerald-200 border-emerald-400/35';
+        if (status === 'trying') return 'bg-cyan-500/25 text-cyan-100 border-cyan-300/45';
+        if (status === 'limited') return 'bg-amber-500/20 text-amber-200 border-amber-400/40';
+        if (status === 'error') return 'bg-rose-500/20 text-rose-200 border-rose-400/35';
+        return 'bg-white/10 text-slate-200 border-white/15';
+      }
+
+      function statusLabel(model) {
+        if (!model.enabled) return 'Apagado';
+        if (!hasKeyFor(model.provider)) return 'Sin clave';
+        if (model.status === 'ok') return 'Activo';
+        if (model.status === 'trying') return 'Consultando...';
+        if (model.status === 'limited') return 'Límite 429';
+        if (model.status === 'error') return 'Error';
+        return 'Listo';
+      }
+
+      function renderPipeline() {
+        const container = document.getElementById('pipeline-strip');
+        const active = state.models.filter(m => m.enabled);
+        if (active.length === 0) {
+          container.innerHTML = '<span class="text-xs text-slate-400">No hay modelos activos.</span>';
+          return;
+        }
+        container.innerHTML = active.map((m, idx) => {
+          const arrow = idx < active.length - 1
+            ? '<i data-lucide="chevron-right" class="w-3.5 h-3.5 text-white/35 shrink-0"></i>'
+            : '';
+          const ready = hasKeyFor(m.provider);
+          const dotColor = !ready
+            ? 'bg-slate-400'
+            : m.status === 'limited'
+              ? 'bg-amber-300'
+              : m.status === 'error'
+                ? 'bg-rose-400'
+                : m.status === 'ok'
+                  ? 'bg-emerald-400'
+                  : 'bg-cyan-300';
+          return `
+            <div class="glass-pill px-3 py-1.5 rounded-full flex items-center gap-2 shrink-0 text-xs">
+              <span class="font-mono text-[10px] text-white/50">#${idx + 1}</span>
+              <span class="status-dot ${dotColor}"></span>
+              <span class="font-medium text-slate-100">${escapeHtml(m.name)}</span>
+            </div>
+            ${arrow}
+          `;
+        }).join('');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderChat() {
+        const panel = document.getElementById('chat-panel');
+        if (state.messages.length === 0) {
+          panel.innerHTML = `
+            <div class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 gap-2">
+              <div class="w-12 h-12 rounded-2xl glass-pill flex items-center justify-center mb-1">
+                <i data-lucide="terminal" class="w-6 h-6 text-cyan-200"></i>
+              </div>
+              <h2 class="text-sm sm:text-base font-semibold text-white">Listo para llamadas reales</h2>
+              <p class="text-xs text-slate-300/75 max-w-sm leading-relaxed">
+                Guarda al menos una API key en la pestaña <strong class="text-cyan-200">Claves</strong> y escribe tu consulta. El router saltará automáticamente si un modelo devuelve 429 o error.
+              </p>
+            </div>
+          `;
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+
+        panel.innerHTML = state.messages.map(msg => {
+          if (msg.role === 'user') {
+            return `
+              <div class="flex justify-end fade-in">
+                <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm leading-relaxed"
+                     style="background: linear-gradient(135deg, rgba(92,225,230,0.28), rgba(124,140,255,0.32)); border: 1px solid rgba(255,255,255,0.26);">
+                  ${escapeHtml(msg.text)}
+                </div>
+              </div>
+            `;
+          }
+
+          const traceHtml = Array.isArray(msg.trace) && msg.trace.length > 0
+            ? `<div class="flex flex-wrap gap-1.5 mb-2">${msg.trace.map(step => `
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono border ${
+                  step.ok
+                    ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-200 border-amber-400/30'
+                }">${escapeHtml(step.name)}: ${escapeHtml(step.note)}</span>
+              `).join('')}</div>`
+            : '';
+
+          const blocks = parseReplyBlocks(msg.raw || '');
+          const blocksHtml = blocks.map((blk, bIdx) => {
+            if (blk.type === 'code') {
+              return `
+                <div class="mt-3 rounded-2xl overflow-hidden border border-white/15 bg-black/45">
+                  <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/10">
+                    <span class="text-[11px] font-mono text-slate-300/80">${escapeHtml(blk.lang)}</span>
+                    <button type="button" class="copy-code-btn glass-pill px-2.5 py-0.5 rounded-full text-[11px] flex items-center gap-1"
+                            data-msg-id="${escapeHtml(msg.id)}" data-block-idx="${bIdx}">
+                      <i data-lucide="copy" class="w-3 h-3"></i>
+                      Copiar
+                    </button>
+                  </div>
+                  <pre class="p-3 text-xs font-mono text-cyan-100/95 overflow-x-auto leading-relaxed"><code>${escapeHtml(blk.content)}</code></pre>
+                </div>
+              `;
+            }
+            return `<p class="text-sm text-slate-100/92 leading-relaxed whitespace-pre-line mt-1">${escapeHtml(blk.content)}</p>`;
+          }).join('');
+
+          return `
+            <div class="flex justify-start fade-in">
+              <div class="w-full sm:max-w-[90%] rounded-2xl rounded-tl-sm p-3.5 sm:p-4 bg-white/[0.06] border border-white/14">
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <span class="text-xs font-semibold text-cyan-200 flex items-center gap-1.5">
+                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                    ${escapeHtml(msg.modelName)}
+                  </span>
+                </div>
+                ${traceHtml}
+                ${blocksHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        panel.querySelectorAll('.copy-code-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const msgId = btn.getAttribute('data-msg-id');
+            const bIdx = Number(btn.getAttribute('data-block-idx'));
+            const found = state.messages.find(m => m.id === msgId);
+            if (!found) return;
+            const blocks = parseReplyBlocks(found.raw || '');
+            if (blocks[bIdx] && blocks[bIdx].content) copyText(blocks[bIdx].content);
+          });
+        });
+
+        panel.scrollTop = panel.scrollHeight;
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderModels() {
+        const list = document.getElementById('models-list');
+        list.innerHTML = state.models.map((m, idx) => {
+          const ready = hasKeyFor(m.provider);
+          return `
+            <article class="glass rounded-3xl p-4 flex flex-col gap-3 fade-in">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono text-xs px-2 py-0.5 rounded-full bg-white/10 text-cyan-200">#${idx + 1}</span>
+                    <h3 class="text-sm font-semibold truncate">${escapeHtml(m.name)}</h3>
+                  </div>
+                  <p class="text-[11px] text-slate-300/75 mt-1">${escapeHtml(PROVIDER_LABELS[m.provider] || m.provider)} · ${escapeHtml(m.badge || 'Personalizado')}</p>
+                </div>
+                <span class="text-[11px] px-2.5 py-0.5 rounded-full border shrink-0 ${statusBadgeClass(m.status, m.enabled, ready)}">
+                  ${statusLabel(m)}
+                </span>
+              </div>
+
+              <div>
+                <label class="text-[10px] uppercase tracking-wider text-slate-400 block mb-1">ID del modelo</label>
+                <input type="text" data-model-edit="${escapeHtml(m.id)}" value="${escapeHtml(m.modelId)}"
+                       class="glass-input w-full rounded-xl px-3 py-1.5 text-xs font-mono" />
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-300/75">
+                <span>Clave: ${ready ? '<span class="text-emerald-300">Cargada</span>' : '<span class="text-amber-200/90">Falta configurar</span>'}</span>
+                <span class="font-mono">Respuestas: ${m.hits || 0}</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/10">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-move-up glass-pill w-8 h-8 rounded-xl flex items-center justify-center disabled:opacity-30"
+                          data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="Subir prioridad">
+                    <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" class="btn-move-down glass-pill w-8 h-8 rounded-xl flex items-center justify-center disabled:opacity-30"
+                          data-idx="${idx}" ${idx === state.models.length - 1 ? 'disabled' : ''} title="Bajar prioridad">
+                    <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="btn-toggle-model glass-pill px-3 h-8 rounded-xl text-[11px] font-medium ${m.enabled ? 'text-emerald-200' : 'text-slate-400'}"
+                          data-id="${escapeHtml(m.id)}">
+                    ${m.enabled ? 'Activo' : 'Apagado'}
+                  </button>
+                  ${state.models.length > 1 ? `
+                  <button type="button" class="btn-delete-model glass-pill w-8 h-8 rounded-xl flex items-center justify-center text-rose-300"
+                          data-id="${escapeHtml(m.id)}" title="Eliminar">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-model-edit]').forEach(input => {
+          input.addEventListener('change', () => {
+            const id = input.getAttribute('data-model-edit');
+            const model = state.models.find(m => m.id === id);
+            if (model) {
+              model.modelId = input.value.trim() || model.modelId;
+              saveState();
+              showToast('ID de modelo actualizado');
+            }
+          });
+        });
+
+        list.querySelectorAll('.btn-move-up').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-idx'));
+            if (idx > 0) {
+              const tmp = state.models[idx - 1];
+              state.models[idx - 1] = state.models[idx];
+              state.models[idx] = tmp;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        list.querySelectorAll('.btn-move-down').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-idx'));
+            if (idx < state.models.length - 1) {
+              const tmp = state.models[idx + 1];
+              state.models[idx + 1] = state.models[idx];
+              state.models[idx] = tmp;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        list.querySelectorAll('.btn-toggle-model').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const model = state.models.find(m => m.id === id);
+            if (model) {
+              model.enabled = !model.enabled;
+              saveState();
+              renderAll();
+            }
+          });
+        });
+
+        list.querySelectorAll('.btn-delete-model').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const model = state.models.find(m => m.id === id);
+            if (!model) return;
+            openConfirm('Eliminar modelo', `¿Seguro que quieres quitar "${model.name}" de tu cadena?`, () => {
+              state.models = state.models.filter(m => m.id !== id);
+              saveState();
+              renderAll();
+              showToast('Modelo eliminado');
+            });
+          });
+        });
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderSettings() {
+        document.getElementById('key-gemini').value = state.keys.gemini || '';
+        document.getElementById('key-groq').value = state.keys.groq || '';
+        document.getElementById('key-openrouter').value = state.keys.openrouter || '';
+        document.getElementById('system-prompt-input').value = state.systemPrompt;
+        document.getElementById('temp-slider').value = String(state.temperature);
+        document.getElementById('temp-value').textContent = Number(state.temperature).toFixed(1);
+      }
+
+      function renderTabs() {
+        ['studio', 'models', 'settings'].forEach(tab => {
+          const btn = document.getElementById(`tab-${tab}`);
+          const view = document.getElementById(`view-${tab}`);
+          if (state.activeTab === tab) {
+            btn.classList.add('glass-pill-active');
+            btn.classList.remove('text-slate-200/80');
+            view.classList.remove('hidden');
+            view.classList.add('flex');
+          } else {
+            btn.classList.remove('glass-pill-active');
+            btn.classList.add('text-slate-200/80');
+            view.classList.add('hidden');
+            view.classList.remove('flex');
+          }
+        });
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderStatusBar();
+        renderPipeline();
+        renderChat();
+        renderModels();
+        renderSettings();
+      }
+
+      ['studio', 'models', 'settings'].forEach(tab => {
+        document.getElementById(`tab-${tab}`).addEventListener('click', () => {
+          state.activeTab = tab;
+          saveState();
+          renderTabs();
+          if (window.lucide) window.lucide.createIcons();
+        });
+      });
+
+      document.getElementById('btn-go-keys').addEventListener('click', () => {
+        state.activeTab = 'settings';
+        saveState();
+        renderTabs();
+      });
+
+      document.getElementById('prompt-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const input = document.getElementById('prompt-input');
+        const value = input.value;
+        input.value = '';
+        handleSendPrompt(value);
+      });
+
+      document.getElementById('prompt-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const input = document.getElementById('prompt-input');
+          const value = input.value;
+          input.value = '';
+          handleSendPrompt(value);
+        }
+      });
+
+      document.getElementById('btn-reset-status').addEventListener('click', () => {
+        state.models.forEach(m => { m.status = 'ready'; });
+        saveState();
+        renderAll();
+        showToast('Estados reiniciados');
+      });
+
+      document.querySelectorAll('.toggle-vis').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.getAttribute('data-target'));
+          if (!input) return;
+          const hidden = input.type === 'password';
+          input.type = hidden ? 'text' : 'password';
+          btn.textContent = hidden ? 'Ocultar' : 'Ver';
+        });
+      });
+
+      document.getElementById('btn-save-keys').addEventListener('click', () => {
+        state.keys.gemini = document.getElementById('key-gemini').value.trim();
+        state.keys.groq = document.getElementById('key-groq').value.trim();
+        state.keys.openrouter = document.getElementById('key-openrouter').value.trim();
+        state.systemPrompt = document.getElementById('system-prompt-input').value.trim() || DEFAULT_SYSTEM_PROMPT;
+        saveState();
+        renderAll();
+        showToast('Configuración guardada en tu navegador');
+      });
+
+      document.getElementById('btn-clear-keys').addEventListener('click', () => {
+        openConfirm('Borrar claves', 'Se eliminarán las claves API guardadas en este navegador.', () => {
+          state.keys = { gemini: '', groq: '', openrouter: '' };
+          state.models.forEach(m => { m.status = 'ready'; });
+          saveState();
+          renderAll();
+          showToast('Claves eliminadas');
+        });
+      });
+
+      document.getElementById('temp-slider').addEventListener('input', e => {
+        const val = Number(e.target.value);
+        state.temperature = val;
+        document.getElementById('temp-value').textContent = val.toFixed(1);
+        saveState();
+      });
+
+      document.getElementById('btn-clear-chat').addEventListener('click', () => {
+        openConfirm('Limpiar chat', '¿Quieres borrar los mensajes actuales?', () => {
+          state.messages = [];
+          saveState();
+          renderChat();
+          showToast('Chat reiniciado');
+        });
+      });
+
+      const addModal = document.getElementById('add-model-modal');
+      function openAddModal() { addModal.classList.remove('hidden'); addModal.classList.add('flex'); }
+      function closeAddModal() { addModal.classList.add('hidden'); addModal.classList.remove('flex'); }
+
+      document.getElementById('btn-open-add-model').addEventListener('click', openAddModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeAddModal);
+      document.getElementById('btn-cancel-modal').addEventListener('click', closeAddModal);
+
+      document.getElementById('add-model-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-model-name').value.trim();
+        const modelId = document.getElementById('new-model-id').value.trim();
+        const provider = document.getElementById('new-model-provider').value;
+        if (!name || !modelId) return;
+        state.models.push({
+          id: 'm-' + Date.now(),
+          name,
+          modelId,
+          provider,
+          badge: 'Personalizado',
+          enabled: true,
+          status: 'ready',
+          hits: 0
+        });
+        document.getElementById('add-model-form').reset();
+        closeAddModal();
+        saveState();
+        renderAll();
+        showToast('Modelo añadido a la cadena');
+      });
+
+      document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        const fn = pendingConfirm;
+        closeConfirm();
+        if (typeof fn === 'function') fn();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
