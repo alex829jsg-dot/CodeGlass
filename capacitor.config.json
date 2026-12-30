@@ -1,0 +1,8 @@
+{
+  "appId": "com.codeglass.studio",
+  "appName": "CodeGlass Studio",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
