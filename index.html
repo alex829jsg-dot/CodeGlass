@@ -564,9 +564,9 @@
           ta.style.opacity = '0';
           document.body.appendChild(ta);
           ta.select();
-          document.execCommand('copy');
+          const copied = document.execCommand('copy');
           document.body.removeChild(ta);
-          showToast('Código copiado');
+          showToast(copied ? 'Código copiado' : 'No se pudo copiar');
         } catch (err) {
           showToast('No se pudo copiar');
         }
@@ -700,58 +700,68 @@
         const trace = [];
         let succeeded = false;
 
-        for (const model of enabledModels) {
-          if (!hasKeyFor(model.provider)) {
-            trace.push({ name: model.name, ok: false, note: 'Sin clave' });
-            continue;
+        try {
+          for (const model of enabledModels) {
+            if (!hasKeyFor(model.provider)) {
+              trace.push({ name: model.name, ok: false, note: 'Sin clave' });
+              continue;
+            }
+
+            model.status = 'trying';
+            const attempted = trace.filter(step => step.note !== 'Sin clave').length + 1;
+            document.getElementById('status-label').textContent = `Consultando ${model.name} (${attempted}/${readyModels.length})...`;
+            renderPipeline();
+            renderModels();
+
+            try {
+              const rawReply = await callProviderModel(model, trimmed);
+              model.status = 'ok';
+              model.hits = (model.hits || 0) + 1;
+              state.totalCalls += 1;
+              trace.push({ name: model.name, ok: true, note: 'OK' });
+              state.messages.push({
+                id: 'a-' + Date.now(),
+                role: 'assistant',
+                modelName: model.name,
+                modelId: model.modelId,
+                trace,
+                raw: rawReply
+              });
+              succeeded = true;
+              break;
+            } catch (err) {
+              const msg = err && err.message ? err.message : 'Error de red';
+              model.status = msg.includes('429') ? 'limited' : 'error';
+              trace.push({ name: model.name, ok: false, note: msg });
+              document.getElementById('status-label').textContent = `${model.name} no respondió (${msg}). Probando el siguiente modelo...`;
+            }
           }
 
-          model.status = 'trying';
-          document.getElementById('status-label').textContent = `Consultando ${model.name} (${trace.length + 1}/${readyModels.length})...`;
-          renderPipeline();
-          renderModels();
-
-          try {
-            const rawReply = await callProviderModel(model, trimmed);
-            model.status = 'ok';
-            model.hits = (model.hits || 0) + 1;
-            state.totalCalls += 1;
-            trace.push({ name: model.name, ok: true, note: 'OK' });
-
+          if (!succeeded) {
             state.messages.push({
-              id: 'a-' + Date.now(),
+              id: 'e-' + Date.now(),
               role: 'assistant',
-              modelName: model.name,
-              modelId: model.modelId,
+              modelName: 'Sin respuesta',
               trace,
-              raw: rawReply
+              raw: 'Ningún modelo respondió. Verifica tus claves API, los IDs de modelo o si alcanzaste el límite diario (429).'
             });
-            succeeded = true;
-            break;
-          } catch (err) {
-            const msg = err && err.message ? err.message : 'Error de red';
-            model.status = msg.includes('429') ? 'limited' : 'error';
-            trace.push({ name: model.name, ok: false, note: msg });
-            document.getElementById('status-label').textContent = ` ${model.name} no respondió (${msg}). Probando el siguiente modelo...`;
           }
-        }
-
-        if (!succeeded) {
+        } catch (err) {
           state.messages.push({
             id: 'e-' + Date.now(),
             role: 'assistant',
-            modelName: 'Sin respuesta',
+            modelName: 'Error interno',
             trace,
-            raw: 'Ningún modelo respondió. Verifica tus claves API, los IDs de modelo o si alcanzaste el límite diario (429).'
+            raw: `La solicitud se interrumpió antes de completarse: ${err && err.message ? err.message : 'error inesperado'}`
           });
+        } finally {
+          isSending = false;
+          sendButton.disabled = false;
+          sendButton.removeAttribute('aria-busy');
+          if (sendLabel) sendLabel.textContent = 'Enviar';
+          saveState();
+          renderAll();
         }
-
-        isSending = false;
-        sendButton.disabled = false;
-        sendButton.removeAttribute('aria-busy');
-        if (sendLabel) sendLabel.textContent = 'Enviar';
-        saveState();
-        renderAll();
       }
 
       function renderStatusBar() {
@@ -1094,8 +1104,10 @@
 
       document.getElementById('prompt-form').addEventListener('submit', e => {
         e.preventDefault();
+        if (isSending) return;
         const input = document.getElementById('prompt-input');
         const value = input.value;
+        if (!value.trim()) return;
         input.value = '';
         handleSendPrompt(value);
       });
@@ -1103,8 +1115,10 @@
       document.getElementById('prompt-input').addEventListener('keydown', e => {
         if (e.key === 'Enter' && !e.shiftKey) {
           e.preventDefault();
+          if (isSending) return;
           const input = document.getElementById('prompt-input');
           const value = input.value;
+          if (!value.trim()) return;
           input.value = '';
           handleSendPrompt(value);
         }
