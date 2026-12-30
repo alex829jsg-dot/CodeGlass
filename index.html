@@ -168,6 +168,21 @@
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+      outline: 2px solid rgba(103, 232, 249, 0.9);
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: not-allowed; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -211,7 +226,7 @@
     <div class="glass rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2 min-w-0">
         <span id="status-dot" class="status-dot bg-amber-300 shrink-0"></span>
-        <span id="status-label" class="font-medium text-slate-100 truncate">Configura tus claves API en la pestaña Claves</span>
+        <span id="status-label" class="font-medium text-slate-100 truncate" role="status" aria-live="polite" aria-atomic="true">Configura tus claves API en la pestaña Claves</span>
       </div>
       <div class="flex items-center gap-3 text-slate-300/80">
         <span id="chain-summary" class="truncate">0 listos</span>
@@ -668,7 +683,12 @@
         }
 
         isSending = true;
-        document.getElementById('send-btn').disabled = true;
+        const sendButton = document.getElementById('send-btn');
+        const sendLabel = sendButton.querySelector('span');
+        sendButton.disabled = true;
+        sendButton.setAttribute('aria-busy', 'true');
+        if (sendLabel) sendLabel.textContent = 'Procesando';
+        document.getElementById('status-label').textContent = 'Preparando la cadena de modelos...';
 
         state.messages.push({
           id: 'u-' + Date.now(),
@@ -687,6 +707,7 @@
           }
 
           model.status = 'trying';
+          document.getElementById('status-label').textContent = `Consultando ${model.name} (${trace.length + 1}/${readyModels.length})...`;
           renderPipeline();
           renderModels();
 
@@ -711,6 +732,7 @@
             const msg = err && err.message ? err.message : 'Error de red';
             model.status = msg.includes('429') ? 'limited' : 'error';
             trace.push({ name: model.name, ok: false, note: msg });
+            document.getElementById('status-label').textContent = ` ${model.name} no respondió (${msg}). Probando el siguiente modelo...`;
           }
         }
 
@@ -725,7 +747,9 @@
         }
 
         isSending = false;
-        document.getElementById('send-btn').disabled = false;
+        sendButton.disabled = false;
+        sendButton.removeAttribute('aria-busy');
+        if (sendLabel) sendLabel.textContent = 'Enviar';
         saveState();
         renderAll();
       }
@@ -1140,8 +1164,23 @@
       });
 
       const addModal = document.getElementById('add-model-modal');
-      function openAddModal() { addModal.classList.remove('hidden'); addModal.classList.add('flex'); }
+      function openAddModal() {
+        addModal.classList.remove('hidden');
+        addModal.classList.add('flex');
+        document.getElementById('new-model-name').focus();
+      }
       function closeAddModal() { addModal.classList.add('hidden'); addModal.classList.remove('flex'); }
+
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeAddModal();
+          closeConfirm();
+        }
+      });
+
+      addModal.addEventListener('click', e => {
+        if (e.target === addModal) closeAddModal();
+      });
 
       document.getElementById('btn-open-add-model').addEventListener('click', openAddModal);
       document.getElementById('btn-close-modal').addEventListener('click', closeAddModal);
