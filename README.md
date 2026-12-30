@@ -4,7 +4,7 @@ Asistente de código con interfaz **Liquid Glass** y rotación automática (fall
 
 - **Google AI Studio** (`gemini-3.8-flash`, `gemini-3.5-flash-lite`)
 - **Groq** (`openai/gpt-oss-120b`)
-- **OpenRouter (`:free`)** (editable desde la pestaña **Modelos**)
+- **OpenRouter Free Router** (`openrouter/free`, selecciona modelos gratuitos disponibles; editable desde **Modelos**)
 
 ## Archivos (todos en la raíz)
 - `index.html`: aplicación completa lista para producción (sin simulaciones).
