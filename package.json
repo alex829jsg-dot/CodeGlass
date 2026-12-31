@@ -11,9 +11,11 @@
   },
   "dependencies": {
     "@capacitor/android": "9.2.1",
-    "@capacitor/core": "9.2.1"
+    "@capacitor/core": "9.2.1",
+    "@capgo/capacitor-updater": "9.1.9"
   },
   "devDependencies": {
-    "@capacitor/cli": "9.2.1"
+    "@capacitor/cli": "9.2.1",
+    "esbuild": "0.28.2"
   }
 }
