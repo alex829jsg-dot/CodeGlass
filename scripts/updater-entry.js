@@ -2,8 +2,6 @@ import { Capacitor } from "@capacitor/core";
 import { CapacitorUpdater } from "@capgo/capacitor-updater";
 
 const RELEASES_API = "https://api.github.com/repos/alex829jsg-dot/CodeGlass/releases/latest";
-const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const LAST_CHECK_KEY = "codeglass_ota_last_check_v1";
 
 function isNative() {
   try { return Capacitor.isNativePlatform() && Boolean(CapacitorUpdater); }
@@ -87,12 +85,11 @@ async function fetchLatestRelease() {
   };
 }
 
-async function checkForUpdate({ force = false } = {}) {
+async function checkForUpdate() {
   if (!isNative()) return { available: false, unsupported: true };
   // Check on every app launch so a previously missed release is shown immediately.
   // The manual menu action also uses this same fresh check.
   const latest = await fetchLatestRelease();
-  localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
   const currentVersion = await getCurrentVersion();
   return {
     ...latest,
