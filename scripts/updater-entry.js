@@ -40,8 +40,18 @@ async function getCurrentVersion() {
   return "1.0.0";
 }
 
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function fetchLatestRelease() {
-  const response = await fetch(RELEASES_API, {
+  const response = await fetchWithTimeout(RELEASES_API, {
     method: "GET",
     cache: "no-store",
     headers: {
@@ -63,7 +73,7 @@ async function fetchLatestRelease() {
   if (!manifestAsset?.browser_download_url || !bundleAsset?.browser_download_url) {
     throw new Error("La publicación no contiene todos los archivos de actualización.");
   }
-  const manifestResponse = await fetch(manifestAsset.browser_download_url, { cache: "no-store" });
+  const manifestResponse = await fetchWithTimeout(manifestAsset.browser_download_url, { cache: "no-store" });
   if (!manifestResponse.ok) throw new Error("No se pudo leer el manifiesto de actualización.");
   const manifest = await manifestResponse.json();
   if (!isSemver(manifest.version) || typeof manifest.checksum !== "string" || !/^[a-f0-9]{64}$/i.test(manifest.checksum)) {
@@ -72,16 +82,15 @@ async function fetchLatestRelease() {
   return {
     version: manifest.version,
     checksum: manifest.checksum,
-    url: bundleAsset.browser_download_url
+    url: bundleAsset.browser_download_url,
+    notes: typeof release.body === "string" ? release.body.trim() : ""
   };
 }
 
 async function checkForUpdate({ force = false } = {}) {
   if (!isNative()) return { available: false, unsupported: true };
-  if (!force) {
-    const lastCheck = Number(localStorage.getItem(LAST_CHECK_KEY) || 0);
-    if (Date.now() - lastCheck < CHECK_INTERVAL_MS) return { available: false, recentlyChecked: true };
-  }
+  // Check on every app launch so a previously missed release is shown immediately.
+  // The manual menu action also uses this same fresh check.
   const latest = await fetchLatestRelease();
   localStorage.setItem(LAST_CHECK_KEY, String(Date.now()));
   const currentVersion = await getCurrentVersion();
