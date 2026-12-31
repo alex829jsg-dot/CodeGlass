@@ -525,6 +525,7 @@
       'use strict';
 
       const STORAGE_KEY = 'codeglass_studio_prod_v1';
+      const API_KEYS_STORAGE_KEY = 'codeglass_api_keys_v1';
       const REQUEST_TIMEOUT_MS = 20000;
       const DEFAULT_SYSTEM_PROMPT =
         'Eres un ingeniero de software experto. Entrega código limpio, sin any innecesarios, con manejo explícito de errores y explicaciones breves de los cambios clave.';
@@ -606,6 +607,18 @@
           }
 
           const base = createDefaultState();
+          let storedKeys = null;
+          try {
+            const rawKeys = localStorage.getItem(API_KEYS_STORAGE_KEY);
+            if (rawKeys) {
+              const candidate = JSON.parse(rawKeys);
+              if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) storedKeys = candidate;
+            }
+          } catch (keyError) {
+            console.warn('No se pudieron leer las claves API guardadas:', keyError);
+          }
+          const legacyKeys = parsed.keys && typeof parsed.keys === 'object' ? parsed.keys : {};
+          const persistedKeys = storedKeys || legacyKeys;
           const allowedTabs = ['studio', 'models', 'files', 'settings'];
           const allowedStatuses = ['ready', 'ok', 'trying', 'limited', 'error'];
           const validModels = Array.isArray(parsed.models)
@@ -654,9 +667,9 @@
               : base.temperature,
             systemPrompt: typeof parsed.systemPrompt === 'string' ? parsed.systemPrompt : base.systemPrompt,
             keys: {
-              gemini: typeof parsed.keys?.gemini === 'string' ? parsed.keys.gemini : '',
-              groq: typeof parsed.keys?.groq === 'string' ? parsed.keys.groq : '',
-              openrouter: typeof parsed.keys?.openrouter === 'string' ? parsed.keys.openrouter : ''
+              gemini: typeof persistedKeys.gemini === 'string' ? persistedKeys.gemini : '',
+              groq: typeof persistedKeys.groq === 'string' ? persistedKeys.groq : '',
+              openrouter: typeof persistedKeys.openrouter === 'string' ? persistedKeys.openrouter : ''
             },
             models: validModels.length ? validModels : base.models,
             totalCalls: Number.isFinite(parsed.totalCalls) && parsed.totalCalls >= 0
@@ -671,9 +684,32 @@
 
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const persistentState = { ...state };
+          delete persistentState.keys;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(persistentState));
         } catch (err) {
-          // Local storage unavailable — continue in memory.
+          console.error('No se pudo guardar el estado de CodeGlass:', err);
+          showToast('No se pudo guardar el estado. Comprueba el almacenamiento del dispositivo.');
+        }
+      }
+
+      function saveApiKeys() {
+        const keys = {
+          gemini: String(state.keys.gemini || '').trim(),
+          groq: String(state.keys.groq || '').trim(),
+          openrouter: String(state.keys.openrouter || '').trim()
+        };
+        try {
+          const serialized = JSON.stringify(keys);
+          localStorage.setItem(API_KEYS_STORAGE_KEY, serialized);
+          const verification = localStorage.getItem(API_KEYS_STORAGE_KEY);
+          if (verification !== serialized) throw new Error('La verificación de almacenamiento no coincide');
+          state.keys = keys;
+          return true;
+        } catch (err) {
+          console.error('No se pudieron guardar las claves API en este dispositivo:', err);
+          showToast('No se pudieron guardar las claves. Revisa el almacenamiento del dispositivo.');
+          return false;
         }
       }
 
@@ -1372,22 +1408,33 @@
       });
 
       document.getElementById('btn-save-keys').addEventListener('click', () => {
-        state.keys.gemini = document.getElementById('key-gemini').value.trim();
-        state.keys.groq = document.getElementById('key-groq').value.trim();
-        state.keys.openrouter = document.getElementById('key-openrouter').value.trim();
+        const nextKeys = {
+          gemini: document.getElementById('key-gemini').value.trim(),
+          groq: document.getElementById('key-groq').value.trim(),
+          openrouter: document.getElementById('key-openrouter').value.trim()
+        };
+        state.keys = nextKeys;
+        if (!saveApiKeys()) return;
         state.systemPrompt = document.getElementById('system-prompt-input').value.trim() || DEFAULT_SYSTEM_PROMPT;
         saveState();
         renderAll();
-        showToast('Configuración guardada en tu navegador');
+        showToast('Claves guardadas en este dispositivo y verificadas');
       });
 
       document.getElementById('btn-clear-keys').addEventListener('click', () => {
         openConfirm('Borrar claves', 'Se eliminarán las claves API guardadas en este navegador.', () => {
           state.keys = { gemini: '', groq: '', openrouter: '' };
+          try {
+            localStorage.removeItem(API_KEYS_STORAGE_KEY);
+          } catch (err) {
+            console.error('No se pudieron eliminar las claves API:', err);
+            showToast('No se pudieron eliminar las claves guardadas');
+            return;
+          }
           state.models.forEach(m => { m.status = 'ready'; });
           saveState();
           renderAll();
-          showToast('Claves eliminadas');
+          showToast('Claves eliminadas de este dispositivo');
         });
       });
 
