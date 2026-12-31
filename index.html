@@ -741,7 +741,7 @@
             temperature: Number.isFinite(parsed.temperature)
               ? Math.min(1, Math.max(0, parsed.temperature))
               : base.temperature,
-            systemPrompt: typeof parsed.systemPrompt === 'string' ? parsed.systemPrompt : base.systemPrompt,
+            systemPrompt: typeof parsed.systemPrompt === 'string' && parsed.systemPrompt !== 'Eres un ingeniero de software experto. Entrega código limpio, sin any innecesarios, con manejo explícito de errores y explicaciones breves de los cambios clave.' ? parsed.systemPrompt : base.systemPrompt,
             keys: {
               gemini: typeof persistedKeys.gemini === 'string' ? persistedKeys.gemini : '',
               groq: typeof persistedKeys.groq === 'string' ? persistedKeys.groq : '',
