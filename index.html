@@ -619,6 +619,17 @@
           }
           const legacyKeys = parsed.keys && typeof parsed.keys === 'object' ? parsed.keys : {};
           const persistedKeys = storedKeys || legacyKeys;
+          if (!storedKeys && ['gemini', 'groq', 'openrouter'].some(provider => typeof legacyKeys[provider] === 'string' && legacyKeys[provider].trim())) {
+            try {
+              localStorage.setItem(API_KEYS_STORAGE_KEY, JSON.stringify({
+                gemini: typeof legacyKeys.gemini === 'string' ? legacyKeys.gemini : '',
+                groq: typeof legacyKeys.groq === 'string' ? legacyKeys.groq : '',
+                openrouter: typeof legacyKeys.openrouter === 'string' ? legacyKeys.openrouter : ''
+              }));
+            } catch (migrationError) {
+              console.error('No se pudieron migrar las claves API al almacenamiento independiente:', migrationError);
+            }
+          }
           const allowedTabs = ['studio', 'models', 'files', 'settings'];
           const allowedStatuses = ['ready', 'ok', 'trying', 'limited', 'error'];
           const validModels = Array.isArray(parsed.models)
