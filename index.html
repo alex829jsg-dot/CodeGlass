@@ -264,6 +264,47 @@
     *{scrollbar-width:thin;scrollbar-color:rgba(112,139,160,.35) transparent}
     *::-webkit-scrollbar{width:7px;height:7px}*::-webkit-scrollbar-track{background:transparent}*::-webkit-scrollbar-thumb{background:rgba(112,139,160,.28);border-radius:99px}
 
+
+    /* Android-first mobile workspace */
+    @media (max-width: 700px) {
+      html, body { width:100%; height:100%; min-height:100%; overflow:hidden; }
+      body { overscroll-behavior:none; }
+      .app-shell { width:100%; max-width:none; height:100dvh; min-height:0; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)); gap:8px; overflow:hidden; }
+      .app-header { flex:0 0 auto; min-height:58px; padding:9px 11px; }
+      .studio-toolbar { flex:0 0 auto; min-height:40px; }
+      #view-studio { flex:1 1 auto; min-height:0; height:auto; gap:8px; overflow:hidden; }
+      #chat-panel { flex:1 1 auto; min-height:0 !important; height:auto; overflow-y:auto; overscroll-behavior:contain; padding:14px 10px 18px; gap:12px; scrollbar-width:none; }
+      #chat-panel::-webkit-scrollbar { display:none; }
+      .composer-shell { position:relative; z-index:5; flex:0 0 auto; margin:0; padding:9px; border-radius:21px; background:rgba(12,18,29,.97); box-shadow:0 -8px 28px rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.2); }
+      #prompt-form { align-items:flex-end; gap:8px; }
+      #prompt-input { min-height:48px; max-height:132px; padding:12px 13px; font-size:16px; line-height:1.45; }
+      #send-btn { width:48px; height:48px; border-radius:16px; }
+      .composer-footer { display:none; }
+      .assistant-message { padding-bottom:15px; margin-bottom:5px; }
+      .assistant-prose { font-size:15px; line-height:1.72; overflow-wrap:anywhere; }
+      .assistant-richtext p { margin:0 0 12px; }
+      .assistant-richtext h3 { margin:19px 0 9px; color:#f0f6fb; font-size:18px; font-weight:700; line-height:1.35; letter-spacing:-.02em; }
+      .assistant-richtext h4 { margin:16px 0 8px; color:#e7f0f7; font-size:16px; font-weight:650; }
+      .assistant-richtext ul,.assistant-richtext ol { margin:8px 0 14px; padding-left:23px; }
+      .assistant-richtext li { margin:6px 0; padding-left:3px; }
+      .assistant-richtext ul li::marker { color:#8bd5df; }
+      .assistant-richtext ol li::marker { color:#8bd5df; font-weight:700; }
+      .assistant-richtext strong { color:#f3f8fc; font-weight:700; }
+      .inline-code { padding:2px 5px; border-radius:6px; color:#bcecf2; background:rgba(113,190,204,.12); font-size:.9em; }
+      .code-content { font-size:12px; max-width:100%; }
+      .trace-details summary { font-size:12px; }
+      .welcome-state { min-height:0; padding:20px 4px; }
+      .welcome-state h2 { font-size:25px; }
+      .starter-grid { grid-template-columns:1fr 1fr; }
+      .starter-card strong { font-size:13px; }
+      .starter-card span { font-size:12px; line-height:1.35; }
+      #view-models,#view-files,#view-settings { min-height:0; overflow-y:auto; padding-bottom:8px; }
+    }
+    @media (max-width:380px) {
+      .app-header p { font-size:11px; }
+      .starter-grid { grid-template-columns:1fr; }
+      .assistant-heading .text-\\[10px\\] { display:none; }
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -536,7 +577,7 @@
       const API_KEYS_STORAGE_KEY = 'codeglass_api_keys_v1';
       const REQUEST_TIMEOUT_MS = 20000;
       const DEFAULT_SYSTEM_PROMPT =
-        'Eres un ingeniero de software experto. Entrega código limpio, sin any innecesarios, con manejo explícito de errores y explicaciones breves de los cambios clave.';
+        'Eres un asistente experto de desarrollo. Responde en español claro y natural. Estructura las respuestas con títulos Markdown breves cuando ayuden, listas reales para pasos y viñetas, negritas para conceptos importantes y bloques de código cercados con el lenguaje. Nunca escribas encabezados con ### visibles como texto literal; usa Markdown válido. Evita etiquetas técnicas, metadatos, separadores y explicaciones repetitivas. Sé directo y adapta la longitud a la pregunta. Cuando el usuario pida código, entrega código completo y explica brevemente dónde va.';
 
       const PROVIDER_ENDPOINTS = {
         gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
@@ -828,6 +869,60 @@
         const tail = rawContent.slice(lastIndex).trim();
         if (tail) blocks.push({ type: 'text', content: tail });
         return blocks.length > 0 ? blocks : [{ type: 'text', content: rawContent.trim() }];
+      }
+
+      function renderInlineMarkdown(value) {
+        let html = escapeHtml(value);
+        html = html.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+        html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        html = html.replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+        html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+        html = html.replace(/(^|[^_])_([^_\n]+)_/g, '$1<em>$2</em>');
+        return html;
+      }
+
+      function renderFormattedText(value) {
+        const lines = String(value).replace(/\r/g, '').split('\n');
+        const output = [];
+        let paragraph = [];
+        let listItems = [];
+        let listType = '';
+        const flushParagraph = () => {
+          if (paragraph.length) {
+            output.push('<p>' + paragraph.map(renderInlineMarkdown).join('<br>') + '</p>');
+            paragraph = [];
+          }
+        };
+        const flushList = () => {
+          if (listItems.length) {
+            const tag = listType === 'ol' ? 'ol' : 'ul';
+            output.push('<' + tag + '>' + listItems.map(item => '<li>' + renderInlineMarkdown(item) + '</li>').join('') + '</' + tag + '>');
+            listItems = [];
+            listType = '';
+          }
+        };
+        for (const line of lines) {
+          const heading = line.match(/^#{1,3}\s+(.+)$/);
+          const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
+          const numbered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+          if (!line.trim()) { flushParagraph(); flushList(); continue; }
+          if (heading) {
+            flushParagraph(); flushList();
+            const level = line.match(/^#+/)[0].length;
+            output.push('<h' + Math.min(level + 2, 4) + '>' + renderInlineMarkdown(heading[1]) + '</h' + Math.min(level + 2, 4) + '>');
+          } else if (bullet || numbered) {
+            flushParagraph();
+            const nextType = numbered ? 'ol' : 'ul';
+            if (listType && listType !== nextType) flushList();
+            listType = nextType;
+            listItems.push((bullet || numbered)[1]);
+          } else {
+            flushList();
+            paragraph.push(line.trim());
+          }
+        }
+        flushParagraph(); flushList();
+        return output.join('') || '<p></p>';
       }
 
       function hasKeyFor(provider) {
@@ -1139,7 +1234,7 @@
                 </div>
               `;
             }
-            return `<p class="assistant-prose text-sm leading-7 whitespace-pre-wrap">${escapeHtml(blk.content)}</p>`;
+            return `<div class="assistant-prose assistant-richtext">${renderFormattedText(blk.content)}</div>`;
           }).join('');
 
           return `
