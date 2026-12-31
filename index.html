@@ -600,10 +600,26 @@
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return createDefaultState();
+          const restoreDefaultsWithKeys = () => {
+            const defaults = createDefaultState();
+            try {
+              const saved = JSON.parse(localStorage.getItem(API_KEYS_STORAGE_KEY) || 'null');
+              if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+                defaults.keys = {
+                  gemini: typeof saved.gemini === 'string' ? saved.gemini : '',
+                  groq: typeof saved.groq === 'string' ? saved.groq : '',
+                  openrouter: typeof saved.openrouter === 'string' ? saved.openrouter : ''
+                };
+              }
+            } catch (keyRestoreError) {
+              console.warn('No se pudieron recuperar las claves API guardadas:', keyRestoreError);
+            }
+            return defaults;
+          };
+          if (!raw) return restoreDefaultsWithKeys();
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-            return createDefaultState();
+            return restoreDefaultsWithKeys();
           }
 
           const base = createDefaultState();
