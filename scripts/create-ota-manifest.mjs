@@ -1,35 +1,22 @@
-import { readFile, writeFile, readdir, rename } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, writeFile, access } from "node:fs/promises";
 
-const inputPath = process.argv[2] || "ota-build.json";
-const version = process.argv[3];
+const version = process.argv[2];
+const zipPath = "CodeGlass-OTA.zip";
 if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
   throw new Error("OTA_VERSION must be a valid semantic version.");
 }
 
-const raw = await readFile(inputPath, "utf8");
-let data;
-try {
-  data = JSON.parse(raw);
-} catch {
-  const first = raw.indexOf("{");
-  const last = raw.lastIndexOf("}");
-  if (first < 0 || last <= first) throw new Error("Capgo CLI did not return JSON output.");
-  data = JSON.parse(raw.slice(first, last + 1));
+await access(zipPath);
+const zip = await readFile(zipPath);
+if (zip.length < 22 || zip.readUInt32LE(0) !== 0x04034b50) {
+  throw new Error("OTA ZIP is missing or invalid.");
 }
-
-const checksum = data.checksum || data.bundle?.checksum;
-if (typeof checksum !== "string" || !/^[a-f0-9]{64}$/i.test(checksum)) {
-  throw new Error("Capgo CLI did not return a valid SHA-256 checksum.");
-}
-
-const files = await readdir(".");
-const zipPath = files.find(name => /^CodeGlass-OTA.*\.zip$/i.test(name));
-if (!zipPath) throw new Error("Capgo CLI did not create the expected OTA ZIP file.");
-if (zipPath !== "CodeGlass-OTA.zip") await rename(zipPath, "CodeGlass-OTA.zip");
+const checksum = createHash("sha256").update(zip).digest("hex");
 
 await writeFile("ota-manifest.json", JSON.stringify({
   version,
-  checksum: checksum.toLowerCase(),
-  asset: "CodeGlass-OTA.zip"
+  checksum,
+  asset: zipPath
 }, null, 2) + "\n");
-console.log("Validated OTA manifest for " + version);
+console.log("Validated OTA ZIP and generated SHA-256 manifest for " + version);
