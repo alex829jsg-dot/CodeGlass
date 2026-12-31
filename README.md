@@ -1,6 +1,6 @@
 # CodeGlass Studio
 
-Asistente de código con interfaz **Liquid Glass** y rotación automática (fallback) entre modelos reales compatibles con OpenAI:
+Asistente de código **Android-first**, con interfaz Liquid Glass y rotación automática entre modelos reales compatibles con OpenAI. La experiencia de producto está diseñada exclusivamente para teléfonos.
 
 - **Google AI Studio** (`gemini-3.8-flash`, `gemini-3.5-flash-lite`)
 - **Groq** (`openai/gpt-oss-120b`)
@@ -13,6 +13,13 @@ Asistente de código con interfaz **Liquid Glass** y rotación automática (fall
 - `copilot-instructions.md`: instrucciones directas para GitHub Copilot (puedes dejarlo en la raíz o moverlo a `.github/copilot-instructions.md`).
 - `.gitignore`: evita subir archivos locales o `.env`.
 - `.env.example`: referencia vacía de variables si en el futuro usas backend.
+
+## Experiencia Android
+
+- Navegación inferior persistente optimizada para interacción táctil.
+- Chat con historial desplazable y compositor de mensajes anclado sobre la navegación.
+- Vistas de modelos, archivos y claves adaptadas a una sola columna móvil.
+- Diseño oscuro con superficies translúcidas, jerarquía tipográfica legible y áreas seguras del sistema.
 
 ## Cómo usarla en GitHub
 1. Descomprime el `.zip` y selecciona todos los archivos (están todos al mismo nivel, sin subcarpetas).
