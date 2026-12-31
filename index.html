@@ -329,6 +329,205 @@
     @keyframes update-pop { from { opacity:0; transform:translateY(9px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
     @media (max-width:380px) { .update-overlay { padding:12px; } .update-heading { padding:22px 18px 17px; } .update-whats-new { padding:17px 18px 19px; } .update-divider { margin:0 18px; } .update-notes { font-size:14px; } .update-actions button { min-height:55px; font-size:16px; } }
     @media (prefers-reduced-motion:reduce) { .update-card { animation:none; } }
+
+    /* Phone-only product layout */
+    :root {
+      color-scheme: dark;
+      --phone-nav-height: 68px;
+      --phone-edge: 14px;
+      --phone-surface: rgba(17, 23, 35, .9);
+    }
+    html, body {
+      width:100%;
+      height:100%;
+      min-height:100%;
+      overflow:hidden;
+      overscroll-behavior:none;
+      background:#080b12;
+    }
+    body { min-width:320px; }
+    .app-shell {
+      width:100%;
+      max-width:none;
+      height:100dvh;
+      min-height:0;
+      padding: max(8px, env(safe-area-inset-top)) var(--phone-edge) max(8px, env(safe-area-inset-bottom));
+      gap:10px;
+      overflow:hidden;
+    }
+    .app-header {
+      flex:0 0 auto;
+      min-height:58px;
+      padding:9px 12px;
+      flex-wrap:nowrap;
+      border-radius:20px;
+      background:rgba(12,18,29,.9);
+      border:1px solid rgba(148,163,184,.14);
+      box-shadow:0 8px 30px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.045);
+    }
+    .app-header h1 { font-size:16px; letter-spacing:-.035em; }
+    .app-header p { font-size:12px; }
+    .menu-toggle { width:42px;height:42px;border-radius:15px; }
+    .main-menu { width:min(310px,calc(100vw - 28px)); }
+    .menu-status { padding:12px; }
+    .menu-status #status-label { font-size:12px;line-height:1.45; }
+    .studio-toolbar {
+      flex:0 0 auto;
+      min-height:42px;
+      gap:8px;
+    }
+    .studio-toolbar > span { display:none; }
+    .pipeline-disclosure { max-width:100%; }
+    .pipeline-disclosure summary { min-height:40px; font-size:13px; }
+    #view-studio {
+      flex:1 1 auto;
+      min-height:0;
+      height:auto;
+      gap:9px;
+      overflow:hidden;
+    }
+    #chat-panel {
+      flex:1 1 auto;
+      min-height:0 !important;
+      height:auto;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      padding:12px 4px 16px;
+      gap:12px;
+      scrollbar-width:none;
+      -webkit-overflow-scrolling:touch;
+    }
+    #chat-panel::-webkit-scrollbar { display:none; }
+    .composer-shell {
+      position:relative;
+      z-index:5;
+      flex:0 0 auto;
+      margin:0 0 2px;
+      padding:9px;
+      border-radius:22px;
+      background:rgba(13,19,30,.97);
+      border:1px solid rgba(148,163,184,.18);
+      box-shadow:0 -5px 22px rgba(0,0,0,.16),0 8px 26px rgba(0,0,0,.2);
+    }
+    #prompt-form { align-items:flex-end;gap:8px; }
+    #prompt-input {
+      min-height:48px;
+      max-height:128px;
+      padding:12px 13px;
+      font-size:16px;
+      line-height:1.45;
+      border-radius:16px;
+      resize:none;
+    }
+    #prompt-input::placeholder { color:#8390a2; }
+    #send-btn { width:48px;height:48px;border-radius:16px; }
+    .composer-footer { display:none; }
+    .assistant-message { padding:2px 0 16px;margin:3px 0 5px; }
+    .assistant-prose { font-size:15px;line-height:1.72;overflow-wrap:anywhere; }
+    .assistant-richtext p { margin:0 0 12px; }
+    .assistant-richtext h3 { margin:19px 0 9px;font-size:19px;line-height:1.3;font-weight:720;letter-spacing:-.025em; }
+    .assistant-richtext h4 { margin:16px 0 8px;font-size:17px;line-height:1.35;font-weight:680; }
+    .assistant-richtext ul,.assistant-richtext ol { margin:8px 0 14px;padding-left:23px; }
+    .assistant-richtext li { margin:6px 0;padding-left:3px; }
+    .code-content { font-size:12px;max-width:100%; }
+    .welcome-state { min-height:0;padding:18px 2px; }
+    .welcome-state h2 { font-size:26px; }
+    .starter-grid { grid-template-columns:1fr 1fr;gap:9px; }
+    .starter-card { min-height:104px;padding:13px;border-radius:19px; }
+    .starter-card strong { font-size:13px;line-height:1.35; }
+    .starter-card span { font-size:12px;line-height:1.4; }
+    #view-models,#view-files,#view-settings {
+      flex:1 1 auto;
+      min-height:0;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      padding:2px 0 10px;
+      -webkit-overflow-scrolling:touch;
+    }
+    #view-models>div:first-child,#view-files .glass,#view-settings .glass {
+      border-radius:22px;
+      padding:16px;
+    }
+    #models-list { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
+    #view-settings>div { display:flex;flex-direction:column;gap:10px; }
+    #view-settings label { font-size:13px;letter-spacing:0; }
+    #view-settings input:not([type=range]),#view-settings textarea { min-height:44px;font-size:15px; }
+    #view-settings textarea { min-height:132px; }
+    #view-files label[for=file-picker] { min-height:140px; }
+    .app-bottom-nav {
+      flex:0 0 auto;
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      align-items:center;
+      gap:4px;
+      min-height:var(--phone-nav-height);
+      padding:6px 7px max(6px,env(safe-area-inset-bottom));
+      border:1px solid rgba(148,163,184,.16);
+      border-radius:24px;
+      background:rgba(10,15,24,.92);
+      box-shadow:0 10px 32px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.06);
+      -webkit-backdrop-filter:blur(26px) saturate(145%);
+      backdrop-filter:blur(26px) saturate(145%);
+    }
+    .bottom-nav-item {
+      min-width:0;
+      min-height:52px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      gap:4px;
+      border:1px solid transparent;
+      border-radius:17px;
+      color:#8490a1;
+      font-size:11px;
+      font-weight:600;
+      line-height:1;
+      transition:background .18s ease,color .18s ease,transform .18s ease;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .bottom-nav-icon { width:21px;height:21px;stroke-width:1.9; }
+    .bottom-nav-item.is-active {
+      color:#d8f4f7;
+      background:linear-gradient(145deg,rgba(103,194,211,.19),rgba(92,105,160,.16));
+      border-color:rgba(130,207,219,.13);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+    }
+    .bottom-nav-item:active { transform:scale(.96); }
+    .modal-panel,#add-model-modal>div,#confirm-modal>div { width:min(100%,420px);max-height:calc(100dvh - 32px);overflow-y:auto; }
+    .update-card { width:min(100%,420px);max-height:min(82dvh,700px); }
+    .update-heading { padding:22px 20px 17px; }
+    .update-whats-new { padding:17px 20px 19px; }
+    .update-actions button { min-height:56px;font-size:16px; }
+    button,input,textarea,select { font-size:16px; }
+    input[type=range] { min-height:34px; }
+    .glass-pill:hover,.btn-primary:hover:not(:disabled),.starter-card:hover,#models-list article:hover {
+      transform:none;
+      background-color:initial;
+      border-color:initial;
+      box-shadow:initial;
+    }
+    @media (max-width:380px) {
+      :root { --phone-edge:10px;--phone-nav-height:64px; }
+      .app-header { min-height:54px;padding:8px 10px; }
+      .app-header p { font-size:11px; }
+      .starter-grid { grid-template-columns:1fr 1fr; }
+      .starter-card { min-height:96px;padding:10px; }
+      .assistant-prose { font-size:14px; }
+      .bottom-nav-item { font-size:10px; }
+    }
+    @media (max-height:700px) {
+      .app-shell { gap:6px; }
+      .app-header { min-height:52px; }
+      .app-bottom-nav { min-height:60px; }
+      .bottom-nav-item { min-height:46px; }
+      .welcome-state { padding:8px 2px;gap:10px; }
+      .welcome-mark { width:48px;height:48px; }
+      .starter-card { min-height:82px;padding:9px; }
+    }
+    @media (prefers-reduced-motion:reduce) {
+      .bottom-nav-item,.starter-card,.update-card { animation:none;transition:none; }
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -338,7 +537,7 @@
     <div class="orb orb-3"></div>
   </div>
 
-  <div class="app-shell relative z-10 min-h-screen flex flex-col max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5 gap-3 sm:gap-4">
+  <div class="app-shell relative z-10 flex flex-col">
     <!-- Header -->
     <header class="app-header glass-strong rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -362,19 +561,6 @@
           <div class="flex items-center gap-3 text-[11px] text-slate-400 mt-2"><span id="chain-summary">0 listos</span><span id="total-calls" class="font-mono text-cyan-200">0 llamadas</span></div>
         </div>
 
-        <button id="tab-studio" class="nav-tab glass-pill-active px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
-          <span>Studio</span>
-        </button>
-        <button id="tab-models" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
-          <span>Modelos</span>
-        </button>
-        <button id="tab-files" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap"><i data-lucide="folder" class="w-3.5 h-3.5"></i><span>Archivos</span></button>
-        <button id="tab-settings" class="nav-tab px-3 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-200/80 hover:text-white flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-          <span>Claves</span>
-        </button>
         <div class="border-t border-white/10 mt-2 pt-2">
           <button id="btn-check-updates" type="button" class="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs text-slate-200 hover:bg-white/5 transition">
             <i data-lucide="refresh-cw" class="w-4 h-4 text-cyan-200"></i>
@@ -541,6 +727,21 @@
         </div>
       </div>
     </section>
+
+    <nav class="app-bottom-nav" aria-label="Navegación principal">
+      <button id="tab-studio" class="bottom-nav-item is-active" type="button" aria-current="page">
+        <i data-lucide="message-square" class="bottom-nav-icon"></i><span>Studio</span>
+      </button>
+      <button id="tab-models" class="bottom-nav-item" type="button">
+        <i data-lucide="layers-3" class="bottom-nav-icon"></i><span>Modelos</span>
+      </button>
+      <button id="tab-files" class="bottom-nav-item" type="button">
+        <i data-lucide="folder" class="bottom-nav-icon"></i><span>Archivos</span>
+      </button>
+      <button id="tab-settings" class="bottom-nav-item" type="button">
+        <i data-lucide="sliders-horizontal" class="bottom-nav-icon"></i><span>Ajustes</span>
+      </button>
+    </nav>
   </div>
 
   <!-- Add Model Modal -->
@@ -799,7 +1000,8 @@
             messages: validMessages
           };
         } catch (err) {
-          return createDefaultState();
+          console.error('No se pudo recuperar el estado guardado de CodeGlass:', err);
+          return restoreDefaultsWithKeys();
         }
       }
 
@@ -1481,14 +1683,14 @@
         ['studio', 'models', 'files', 'settings'].forEach(tab => {
           const btn = document.getElementById(`tab-${tab}`);
           const view = document.getElementById(`view-${tab}`);
-          if (state.activeTab === tab) {
-            btn.classList.add('glass-pill-active');
-            btn.classList.remove('text-slate-200/80');
+          const active = state.activeTab === tab;
+          btn.classList.toggle('is-active', active);
+          if (active) {
+            btn.setAttribute('aria-current', 'page');
             view.classList.remove('hidden');
             view.classList.add('flex');
           } else {
-            btn.classList.remove('glass-pill-active');
-            btn.classList.add('text-slate-200/80');
+            btn.removeAttribute('aria-current');
             view.classList.add('hidden');
             view.classList.remove('flex');
           }
