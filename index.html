@@ -7,6 +7,7 @@
   <title>CodeGlass Studio — Router de Código Multi-Modelo</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./updater.bundle.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
 
@@ -309,6 +310,13 @@
           <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
           <span>Claves</span>
         </button>
+        <div class="border-t border-white/10 mt-2 pt-2">
+          <button id="btn-check-updates" type="button" class="w-full flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs text-slate-200 hover:bg-white/5 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4 text-cyan-200"></i>
+            <span>Buscar actualizaciones</span>
+          </button>
+          <p class="px-3 pb-1 text-[10px] text-slate-500">Actualizaciones de CodeGlass</p>
+        </div>
       </nav>
       </div>
     </header>
@@ -1535,6 +1543,62 @@
       });
 
       renderAll();
+
+      async function installCodeGlassUpdate(update) {
+        const button = document.getElementById('btn-check-updates');
+        if (button) button.disabled = true;
+        showToast('Descargando actualización ' + update.version + '…');
+        try {
+          await window.CodeGlassUpdates.applyUpdate(update);
+        } catch (error) {
+          console.error('Error al instalar actualización OTA:', error);
+          showToast(error?.message || 'No se pudo instalar la actualización');
+          if (button) button.disabled = false;
+        }
+      }
+
+      function offerCodeGlassUpdate(update) {
+        openConfirm(
+          'Actualización disponible',
+          'CodeGlass ' + update.version + ' está disponible. Se descargará dentro de la aplicación y se reiniciará para aplicar los cambios.',
+          () => { void installCodeGlassUpdate(update); }
+        );
+      }
+
+      const checkUpdatesButton = document.getElementById('btn-check-updates');
+      if (checkUpdatesButton) {
+        checkUpdatesButton.addEventListener('click', async () => {
+          closeMainMenu();
+          if (!window.CodeGlassUpdates?.isNative()) {
+            showToast('El actualizador OTA requiere la versión Android compatible.');
+            return;
+          }
+          checkUpdatesButton.disabled = true;
+          showToast('Buscando actualizaciones…');
+          try {
+            const update = await window.CodeGlassUpdates.checkForUpdate({ force: true });
+            if (update.available) offerCodeGlassUpdate(update);
+            else showToast('CodeGlass ya está actualizado');
+          } catch (error) {
+            console.error('No se pudo comprobar actualizaciones:', error);
+            showToast(error?.message || 'No se pudo comprobar si hay actualizaciones');
+          } finally {
+            checkUpdatesButton.disabled = false;
+          }
+        });
+      }
+
+      if (window.CodeGlassUpdates?.isNative()) {
+        void window.CodeGlassUpdates.notifyReady();
+        window.setTimeout(async () => {
+          try {
+            const update = await window.CodeGlassUpdates.checkForUpdate();
+            if (update.available) offerCodeGlassUpdate(update);
+          } catch (error) {
+            console.warn('Comprobación automática de actualizaciones no disponible:', error);
+          }
+        }, 3500);
+      }
     })();
   </script>
 </body>
