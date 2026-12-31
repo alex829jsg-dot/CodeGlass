@@ -1,14 +1,14 @@
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const staticIds = [...html.matchAll(/\\bid="([^"]+)"/g)]
+const staticIds = [...html.matchAll(/\bid="([^"]+)"/g)]
   .map(match => match[1])
-  .filter(id => !id.includes("${"));
+  .filter(id => !id.includes("\${"));
 const duplicateIds = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
-const referencedIds = [...html.matchAll(/getElementById\\(['"]([^'"]+)['"]\\)/g)]
+const referencedIds = [...html.matchAll(/getElementById\(['"]([^'"]+)['"]\)/g)]
   .map(match => match[1]);
 const missingIds = [...new Set(referencedIds.filter(id => !staticIds.includes(id)))];
-const responsiveUtilities = [...html.matchAll(/\\b(?:sm|md|lg|xl|2xl):[^\\s"'\x60]+/g)];
+const responsiveUtilities = [...html.matchAll(/\b(?:sm|md|lg|xl|2xl):[^\s"']+/g)];
 const requiredIds = [
   "view-studio",
   "view-models",
