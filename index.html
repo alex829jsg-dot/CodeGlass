@@ -500,6 +500,9 @@
     .update-whats-new { padding:17px 20px 19px; }
     .update-actions button { min-height:56px;font-size:16px; }
     button,input,textarea,select { font-size:16px; }
+    .app-shell .text-\\[10px\\],.app-shell .text-\\[11px\\] { font-size:12px !important;line-height:1.4; }
+    .app-shell .text-xs { font-size:13px;line-height:1.45; }
+    .app-shell .font-mono { overflow-wrap:anywhere; }
     input[type=range] { min-height:34px; }
     .glass-pill:hover,.btn-primary:hover:not(:disabled),.starter-card:hover,#models-list article:hover {
       transform:none;
@@ -1189,7 +1192,7 @@
         return Boolean((state.keys[provider] || '').trim());
       }
 
-      async function callProviderModel(model, userPrompt) {
+      async function callProviderModel(model) {
         const apiKey = (state.keys[model.provider] || '').trim();
         if (!apiKey) {
           throw new Error('Sin clave API');
@@ -1304,7 +1307,7 @@
             renderModels();
 
             try {
-              const rawReply = await callProviderModel(model, trimmed);
+              const rawReply = await callProviderModel(model);
               model.status = 'ok';
               model.hits = (model.hits || 0) + 1;
               state.totalCalls += 1;
