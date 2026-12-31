@@ -77,10 +77,10 @@ jobs:
           name: CodeGlass OTA 1.0.${{ github.run_id }}
           body: |
             Novedades de esta versión:
-            - Nuevo aviso de actualización con diseño renovado para Android.
-            - Consulta automática de actualizaciones al abrir la aplicación.
-            - Descarga e instalación OTA desde CodeGlass, sin descargar manualmente otra APK para cambios web.
-            - Mejoras de presentación y estabilidad.
+            • Nuevo aviso de actualización con diseño renovado para Android.
+            • Consulta automática de actualizaciones al abrir la aplicación.
+            • Descarga e instalación desde CodeGlass, sin descargar manualmente otra APK para cambios web.
+            • Mejoras de presentación y estabilidad.
           files: |
             CodeGlass-OTA.zip
             ota-manifest.json
