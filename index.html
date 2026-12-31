@@ -305,6 +305,30 @@
       .starter-grid { grid-template-columns:1fr; }
       .assistant-heading .text-\\[10px\\] { display:none; }
     }
+
+    .update-overlay { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.66); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+    .update-overlay.hidden { display:none; }
+    .update-card { width:min(100%, 440px); max-height:min(82dvh, 760px); overflow:hidden; display:flex; flex-direction:column; color:#f8f8fb; background:linear-gradient(155deg,rgba(40,24,39,.97),rgba(12,12,17,.985) 68%); border:1px solid rgba(255,255,255,.08); border-radius:27px; box-shadow:0 28px 90px rgba(0,0,0,.58); animation:update-pop .24s ease-out; }
+    .update-heading { padding:26px 24px 20px; text-align:center; }
+    .update-app-mark { width:46px; height:46px; margin:0 auto 14px; display:grid; place-items:center; border-radius:15px; background:linear-gradient(145deg,#a78bfa,#4f46e5 58%,#1e1b4b); box-shadow:0 8px 28px rgba(99,102,241,.28); }
+    .update-app-mark span { font-size:15px; font-weight:800; letter-spacing:-.07em; color:#fff; }
+    .update-heading h2 { margin:0; font-size:clamp(21px,5.7vw,27px); line-height:1.2; font-weight:750; letter-spacing:-.035em; }
+    .update-heading p { margin:9px auto 0; max-width:330px; color:rgba(255,255,255,.88); font-size:15px; line-height:1.45; font-weight:550; }
+    .update-divider { height:1px; margin:0 24px; flex:none; background:rgba(255,255,255,.075); }
+    .update-whats-new { padding:20px 24px 22px; overflow-y:auto; overscroll-behavior:contain; }
+    .update-eyebrow { display:block; margin-bottom:3px; color:#aaa5b0; font-size:13px; font-weight:650; }
+    .update-whats-new h3 { margin:0 0 12px; font-size:clamp(23px,6vw,29px); line-height:1.15; font-weight:760; letter-spacing:-.035em; }
+    .update-notes { color:rgba(255,255,255,.94); font-size:15px; line-height:1.48; font-weight:520; white-space:pre-line; overflow-wrap:anywhere; }
+    .update-actions { flex:none; border-top:1px solid rgba(255,255,255,.075); }
+    .update-actions button { width:100%; min-height:59px; padding:14px 18px; color:#fff; font-size:17px; font-weight:700; letter-spacing:-.015em; transition:background .18s ease,opacity .18s ease; }
+    .update-actions button:disabled { opacity:.55; }
+    .update-primary { background:rgba(255,255,255,.025); }
+    .update-primary:active { background:rgba(255,255,255,.09); }
+    .update-secondary { border-top:1px solid rgba(255,255,255,.075); background:rgba(0,0,0,.12); }
+    .update-secondary:active { background:rgba(255,255,255,.07); }
+    @keyframes update-pop { from { opacity:0; transform:translateY(9px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+    @media (max-width:380px) { .update-overlay { padding:12px; } .update-heading { padding:22px 18px 17px; } .update-whats-new { padding:17px 18px 19px; } .update-divider { margin:0 18px; } .update-notes { font-size:14px; } .update-actions button { min-height:55px; font-size:16px; } }
+    @media (prefers-reduced-motion:reduce) { .update-card { animation:none; } }
   </style>
 </head>
 <body class="antialiased">
@@ -565,6 +589,27 @@
         <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-500/85 hover:bg-rose-500 text-white transition">Confirmar</button>
       </div>
     </div>
+  </div>
+
+  <!-- Android update dialog -->
+  <div id="update-modal" class="update-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="update-title">
+    <section class="update-card">
+      <div class="update-heading">
+        <div class="update-app-mark" aria-hidden="true"><span>CG</span></div>
+        <h2 id="update-title">Actualización de software</h2>
+        <p id="update-subtitle">CodeGlass Studio tiene una actualización disponible para descargar.</p>
+      </div>
+      <div class="update-divider"></div>
+      <div class="update-whats-new">
+        <span class="update-eyebrow">Novedades</span>
+        <h3 id="update-version-title">Novedades de CodeGlass</h3>
+        <div id="update-notes" class="update-notes">Mejoras de estabilidad y experiencia de uso.</div>
+      </div>
+      <div class="update-actions">
+        <button id="update-install" type="button" class="update-primary">Descargar ahora</button>
+        <button id="update-later" type="button" class="update-secondary">Recordar más tarde</button>
+      </div>
+    </section>
   </div>
 
   <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden glass-strong px-4 py-2 rounded-full text-xs font-medium text-cyan-100 fade-in pointer-events-none"></div>
@@ -1652,13 +1697,35 @@
         }
       }
 
-      function offerCodeGlassUpdate(update) {
-        openConfirm(
-          'Actualización disponible',
-          'CodeGlass ' + update.version + ' está disponible. Se descargará dentro de la aplicación y se reiniciará para aplicar los cambios.',
-          () => { void installCodeGlassUpdate(update); }
-        );
+      let pendingCodeGlassUpdate = null;
+
+      function closeCodeGlassUpdate() {
+        const modal = document.getElementById('update-modal');
+        modal.classList.add('hidden');
+        pendingCodeGlassUpdate = null;
       }
+
+      function offerCodeGlassUpdate(update) {
+        if (!update?.available || pendingCodeGlassUpdate) return;
+        pendingCodeGlassUpdate = update;
+        document.getElementById('update-subtitle').textContent =
+          'CodeGlass Studio ' + update.version + ' está disponible para descargar.';
+        document.getElementById('update-version-title').textContent =
+          'Novedades de CodeGlass';
+        const notes = document.getElementById('update-notes');
+        notes.textContent = update.notes || 'Mejoras de estabilidad, rendimiento y experiencia de uso.';
+        const modal = document.getElementById('update-modal');
+        modal.classList.remove('hidden');
+        document.getElementById('update-install').focus({ preventScroll: true });
+      }
+
+      document.getElementById('update-later').addEventListener('click', closeCodeGlassUpdate);
+      document.getElementById('update-install').addEventListener('click', () => {
+        const update = pendingCodeGlassUpdate;
+        if (!update) return;
+        closeCodeGlassUpdate();
+        void installCodeGlassUpdate(update);
+      });
 
       const checkUpdatesButton = document.getElementById('btn-check-updates');
       if (checkUpdatesButton) {
