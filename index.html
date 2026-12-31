@@ -546,7 +546,7 @@
           <i data-lucide="sparkles" class="w-5 h-5 text-cyan-200"></i>
         </div>
         <div class="min-w-0">
-          <h1 class="text-base sm:text-lg font-semibold tracking-tight leading-tight truncate">CodeGlass Studio</h1>
+          <h1 class="text-base  font-semibold tracking-tight leading-tight truncate">CodeGlass Studio</h1>
           <p class="text-xs text-slate-300/70 truncate">Tu espacio de desarrollo con IA</p>
         </div>
       </div>
@@ -596,7 +596,7 @@
 
       <section id="chat-panel" class="chat-surface flex-1 flex flex-col gap-5 min-h-[340px] overflow-y-auto"></section>
 
-      <section class="composer-shell glass-strong rounded-3xl p-2.5 sm:p-3">
+      <section class="composer-shell glass-strong rounded-3xl p-2.5 ">
         <form id="prompt-form" class="flex items-end gap-2">
           <textarea id="prompt-input" rows="2" placeholder="Describe lo que quieres construir..."
                     class="glass-input flex-1 rounded-2xl px-4 py-3 text-sm resize-none leading-relaxed"></textarea>
@@ -613,10 +613,10 @@
 
     <!-- VIEW 2: MODELOS -->
     <section id="view-models" class="hidden flex-1 flex-col gap-3">
-      <div class="glass rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="glass rounded-3xl p-4  flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base sm:text-lg font-semibold">Cadena de modelos de código</h2>
-          <p class="text-xs sm:text-sm text-slate-300/75 mt-0.5">
+          <h2 class="text-base  font-semibold">Cadena de modelos de código</h2>
+          <p class="text-xs  text-slate-300/75 mt-0.5">
             Si un modelo devuelve <span class="font-mono text-amber-200">429</span>, timeout o error de red, salta automáticamente al siguiente modelo activo con clave.
           </p>
         </div>
@@ -632,7 +632,7 @@
         </div>
       </div>
 
-      <div id="models-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      <div id="models-list" class="grid grid-cols-1  gap-3"></div>
     </section>
 
     <!-- VIEW 3: ARCHIVOS -->
@@ -649,8 +649,8 @@
 
     <!-- VIEW 4: CLAVES -->
     <section id="view-settings" class="hidden flex-1 flex-col gap-3">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
+      <div class="grid grid-cols-1  gap-3">
+        <div class="glass rounded-3xl p-4  flex flex-col gap-4">
           <div>
             <h2 class="text-base font-semibold">Claves API</h2>
             <p class="text-xs text-slate-300/70 mt-0.5">Se guardan únicamente en tu navegador (<span class="font-mono">localStorage</span>). Nunca se suben a GitHub.</p>
@@ -694,7 +694,7 @@
           </div>
         </div>
 
-        <div class="glass rounded-3xl p-4 sm:p-5 flex flex-col gap-4">
+        <div class="glass rounded-3xl p-4  flex flex-col gap-4">
           <div>
             <h2 class="text-base font-semibold">Reglas del asistente de código</h2>
             <p class="text-xs text-slate-300/70 mt-0.5">Se envía como mensaje de sistema en cada petición real.</p>
@@ -1001,7 +1001,20 @@
           };
         } catch (err) {
           console.error('No se pudo recuperar el estado guardado de CodeGlass:', err);
-          return restoreDefaultsWithKeys();
+          const defaults = createDefaultState();
+          try {
+            const savedKeys = JSON.parse(localStorage.getItem(API_KEYS_STORAGE_KEY) || 'null');
+            if (savedKeys && typeof savedKeys === 'object' && !Array.isArray(savedKeys)) {
+              defaults.keys = {
+                gemini: typeof savedKeys.gemini === 'string' ? savedKeys.gemini : '',
+                groq: typeof savedKeys.groq === 'string' ? savedKeys.groq : '',
+                openrouter: typeof savedKeys.openrouter === 'string' ? savedKeys.openrouter : ''
+              };
+            }
+          } catch (keyRestoreError) {
+            console.warn('No se pudieron recuperar las claves API tras un error de estado:', keyRestoreError);
+          }
+          return defaults;
         }
       }
 
@@ -1200,7 +1213,13 @@
               temperature: Number(state.temperature),
               messages: [
                 { role: 'system', content: state.systemPrompt },
-                { role: 'user', content: userPrompt }
+                ...state.messages
+                  .slice(-20)
+                  .filter(message => message.role === 'user' || (message.role === 'assistant' && message.raw))
+                  .map(message => ({
+                    role: message.role,
+                    content: message.role === 'user' ? message.text : message.raw
+                  }))
               ]
             }),
             signal: controller.signal
@@ -1421,7 +1440,7 @@
                 <h2 class="font-semibold text-white">¿Qué vamos a construir hoy?</h2>
                 <p class="text-sm max-w-md mx-auto">Tu espacio para explorar ideas, resolver problemas y desarrollar código con tus modelos conectados.</p>
               </div>
-              <div class="starter-grid grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-xl mt-2">
+              <div class="starter-grid grid grid-cols-1  gap-2 w-full max-w-xl mt-2">
                 <button type="button" class="starter-card text-left rounded-2xl p-3.5" data-starter="Ayúdame a diseñar y construir una aplicación web moderna. Primero define la arquitectura y después implementa el código.">
                   <i data-lucide="panels-top-left" class="w-4 h-4 mb-2"></i>
                   <strong>Crear una aplicación</strong><span>Diseño, arquitectura y código</span>
@@ -1455,7 +1474,7 @@
           if (msg.role === 'user') {
             return `
               <div class="message-row user-row flex justify-end fade-in">
-                <div class="user-bubble max-w-[88%] sm:max-w-[76%] rounded-2xl rounded-tr-md px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</div>
+                <div class="user-bubble max-w-[88%]  rounded-2xl rounded-tr-md px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.text)}</div>
               </div>
             `;
           }
@@ -1477,7 +1496,7 @@
                       <i data-lucide="copy" class="w-3 h-3"></i> Copiar código
                     </button>
                   </div>
-                  <pre class="code-content p-3.5 text-xs sm:text-[13px] font-mono overflow-x-auto leading-relaxed"><code>${escapeHtml(blk.content)}</code></pre>
+                  <pre class="code-content p-3.5 text-xs  font-mono overflow-x-auto leading-relaxed"><code>${escapeHtml(blk.content)}</code></pre>
                 </div>
               `;
             }
