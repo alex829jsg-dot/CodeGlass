@@ -65,8 +65,10 @@ jobs:
         env:
           OTA_VERSION: 1.0.${{ github.run_id }}
         run: |
-          npx --yes @capgo/cli@latest bundle zip com.codeglass.studio --path www --bundle "$OTA_VERSION" --name CodeGlass-OTA --json > ota-build.json
-          node scripts/create-ota-manifest.mjs ota-build.json "$OTA_VERSION"
+          cd www
+          zip -qr ../CodeGlass-OTA.zip .
+          cd ..
+          node scripts/create-ota-manifest.mjs "$OTA_VERSION"
 
       - name: Publish OTA release
         uses: softprops/action-gh-release@v2
