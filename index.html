@@ -461,7 +461,7 @@
       align-items:center;
       gap:4px;
       min-height:var(--phone-nav-height);
-      padding:6px 7px max(6px,env(safe-area-inset-bottom));
+      padding:6px 7px 6px;
       border:1px solid rgba(148,163,184,.16);
       border-radius:24px;
       background:rgba(10,15,24,.92);
@@ -503,6 +503,8 @@
     .app-shell .text-\\[10px\\],.app-shell .text-\\[11px\\] { font-size:12px !important;line-height:1.4; }
     .app-shell .text-xs { font-size:13px;line-height:1.45; }
     .app-shell .font-mono { overflow-wrap:anywhere; }
+    .trace-chip { font-size:12px; }
+    .thinking-line small { font-size:12px; }
     input[type=range] { min-height:34px; }
     .glass-pill:hover,.btn-primary:hover:not(:disabled),.starter-card:hover,#models-list article:hover {
       transform:none;
@@ -517,7 +519,7 @@
       .starter-grid { grid-template-columns:1fr 1fr; }
       .starter-card { min-height:96px;padding:10px; }
       .assistant-prose { font-size:14px; }
-      .bottom-nav-item { font-size:10px; }
+      .bottom-nav-item { font-size:11px; }
     }
     @media (max-height:700px) {
       .app-shell { gap:6px; }
@@ -736,7 +738,7 @@
         <i data-lucide="message-square" class="bottom-nav-icon"></i><span>Studio</span>
       </button>
       <button id="tab-models" class="bottom-nav-item" type="button">
-        <i data-lucide="layers-3" class="bottom-nav-icon"></i><span>Modelos</span>
+        <i data-lucide="layers" class="bottom-nav-icon"></i><span>Modelos</span>
       </button>
       <button id="tab-files" class="bottom-nav-item" type="button">
         <i data-lucide="folder" class="bottom-nav-icon"></i><span>Archivos</span>
@@ -1817,7 +1819,7 @@
         state.systemPrompt = document.getElementById('system-prompt-input').value.trim() || DEFAULT_SYSTEM_PROMPT;
         saveState();
         renderAll();
-        showToast('Claves guardadas en este dispositivo y verificadas');
+        showToast('Claves guardadas en este dispositivo');
       });
 
       document.getElementById('btn-clear-keys').addEventListener('click', () => {
