@@ -52,7 +52,7 @@ async function fetchLatestRelease() {
   if (!response.ok) {
     throw new Error(response.status === 404
       ? "Todavía no hay una actualización publicada."
-      : \`GitHub respondió con HTTP \${response.status}.\`);
+      : `GitHub respondió con HTTP ${response.status}.`);
   }
   const release = await response.json();
   if (release.draft || release.prerelease || !Array.isArray(release.assets)) {
