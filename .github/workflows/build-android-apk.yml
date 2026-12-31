@@ -75,7 +75,12 @@ jobs:
         with:
           tag_name: ota-v1.0.${{ github.run_id }}
           name: CodeGlass OTA 1.0.${{ github.run_id }}
-          body: "Actualización web de CodeGlass Studio. Se instala desde la aplicación Android."
+          body: |
+            Novedades de esta versión:
+            - Nuevo aviso de actualización con diseño renovado para Android.
+            - Consulta automática de actualizaciones al abrir la aplicación.
+            - Descarga e instalación OTA desde CodeGlass, sin descargar manualmente otra APK para cambios web.
+            - Mejoras de presentación y estabilidad.
           files: |
             CodeGlass-OTA.zip
             ota-manifest.json
