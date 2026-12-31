@@ -275,7 +275,35 @@
       #view-studio { flex:1 1 auto; min-height:0; height:auto; gap:8px; overflow:hidden; }
       #chat-panel { flex:1 1 auto; min-height:0 !important; height:auto; overflow-y:auto; overscroll-behavior:contain; padding:14px 10px 18px; gap:12px; scrollbar-width:none; }
       #chat-panel::-webkit-scrollbar { display:none; }
-      .composer-shell { position:relative; z-index:5; flex:0 0 auto; margin:0; padding:9px; border-radius:21px; background:rgba(12,18,29,.97); box-shadow:0 -8px 28px rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.2); }
+      .model-picker-wrap { position:relative; margin:0 0 9px; }
+    .composer-model-trigger {
+      display:flex;align-items:center;gap:10px;width:100%;min-height:54px;
+      padding:7px 10px;border:1px solid rgba(148,163,184,.16);border-radius:17px;
+      background:rgba(255,255,255,.035);text-align:left;color:#eef5ff;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .composer-model-logo { width:36px;height:36px;object-fit:contain;padding:6px;border-radius:12px;background:rgba(255,255,255,.075); }
+    .composer-model-copy { display:flex;flex:1;min-width:0;flex-direction:column;gap:3px; }
+    .composer-model-copy small { color:#8b9bad;font-size:10px;font-weight:700;letter-spacing:.09em; }
+    .composer-model-copy strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650; }
+    .composer-model-chevron { width:17px;height:17px;color:#a8b5c6;transition:transform .18s ease; }
+    .composer-model-trigger[aria-expanded="true"] .composer-model-chevron { transform:rotate(180deg); }
+    .composer-model-menu {
+      position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:30;
+      max-height:min(48dvh,360px);overflow-y:auto;padding:7px;
+      border:1px solid rgba(148,163,184,.2);border-radius:19px;
+      background:rgba(12,18,29,.98);box-shadow:0 18px 48px rgba(0,0,0,.48);
+      -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+    }
+    .composer-model-option { display:flex;align-items:center;gap:10px;width:100%;min-height:57px;padding:8px;border-radius:13px;text-align:left;color:#e8eff9; }
+    .composer-model-option:active { background:rgba(255,255,255,.09); }
+    .composer-model-option[aria-selected="true"] { background:rgba(103,194,211,.13); }
+    .composer-model-option img { width:34px;height:34px;flex:0 0 34px;object-fit:contain;padding:6px;border-radius:11px;background:rgba(255,255,255,.07); }
+    .composer-model-option span { min-width:0;flex:1;display:flex;flex-direction:column;gap:3px; }
+    .composer-model-option strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:650; }
+    .composer-model-option small { color:#91a0b3;font-size:11px; }
+    .composer-model-option .model-check { width:17px;height:17px;color:#8bd5df; }
+    .composer-shell { position:relative; z-index:5; flex:0 0 auto; margin:0; padding:9px; border-radius:21px; background:rgba(12,18,29,.97); box-shadow:0 -8px 28px rgba(0,0,0,.22),0 8px 28px rgba(0,0,0,.2); }
       #prompt-form { align-items:flex-end; gap:8px; }
       #prompt-input { min-height:48px; max-height:132px; padding:12px 13px; font-size:16px; line-height:1.45; }
       #send-btn { width:48px; height:48px; border-radius:16px; }
@@ -602,6 +630,14 @@
       <section id="chat-panel" class="chat-surface flex-1 flex flex-col gap-5 min-h-[340px] overflow-y-auto"></section>
 
       <section class="composer-shell glass-strong rounded-3xl p-2.5 ">
+        <div class="model-picker-wrap">
+          <button id="composer-model-trigger" type="button" class="composer-model-trigger" aria-expanded="false" aria-controls="composer-model-menu">
+            <img id="composer-model-logo" class="composer-model-logo" src="https://cdn.simpleicons.org/googlegemini/8AB4F8" alt="Logotipo de Google Gemini">
+            <span class="composer-model-copy"><small>MODELO ACTUAL</small><strong id="composer-model-name">Seleccionar modelo</strong></span>
+            <i data-lucide="chevron-down" class="composer-model-chevron"></i>
+          </button>
+          <div id="composer-model-menu" class="composer-model-menu hidden" role="listbox" aria-label="Seleccionar modelo"></div>
+        </div>
         <form id="prompt-form" class="flex items-end gap-2">
           <textarea id="prompt-input" rows="2" placeholder="Describe lo que quieres construir..."
                     class="glass-input flex-1 rounded-2xl px-4 py-3 text-sm resize-none leading-relaxed"></textarea>
@@ -888,6 +924,7 @@
       function createDefaultState() {
         return {
           activeTab: 'studio',
+          selectedModelId: DEFAULT_MODELS[0].id,
           temperature: 0.2,
           systemPrompt: DEFAULT_SYSTEM_PROMPT,
           keys: { gemini: '', groq: '', openrouter: '' },
@@ -989,6 +1026,9 @@
 
           return {
             activeTab: allowedTabs.includes(parsed.activeTab) ? parsed.activeTab : base.activeTab,
+            selectedModelId: typeof parsed.selectedModelId === 'string' && validModels.some(model => model.id === parsed.selectedModelId)
+              ? parsed.selectedModelId
+              : (validModels[0] || base.models[0]).id,
             temperature: Number.isFinite(parsed.temperature)
               ? Math.min(1, Math.max(0, parsed.temperature))
               : base.temperature,
@@ -1262,6 +1302,10 @@
         const trimmed = basePrompt + (fileContext ? '\n\nCONTENIDO DE ARCHIVOS ADJUNTOS:' + fileContext : '');
 
         const enabledModels = state.models.filter(m => m.enabled);
+        const preferredModel = state.models.find(model => model.id === state.selectedModelId && model.enabled);
+        if (preferredModel) {
+          enabledModels.splice(0, enabledModels.length, preferredModel, ...enabledModels.filter(model => model.id !== preferredModel.id));
+        }
         if (enabledModels.length === 0) {
           showToast('Activa al menos un modelo en Modelos');
           return;
@@ -1397,6 +1441,56 @@
         if (model.status === 'limited') return 'Límite 429';
         if (model.status === 'error') return 'Error';
         return 'Listo';
+      }
+
+      const PROVIDER_LOGOS = {
+        gemini: 'https://cdn.simpleicons.org/googlegemini/8AB4F8',
+        groq: 'https://cdn.simpleicons.org/groq/F55036',
+        openrouter: 'https://openrouter.ai/favicon.ico'
+      };
+
+      function getSelectedComposerModel() {
+        const selected = state.models.find(model => model.id === state.selectedModelId && model.enabled);
+        return selected || state.models.find(model => model.enabled) || null;
+      }
+
+      function renderComposerModelPicker() {
+        const selected = getSelectedComposerModel();
+        const trigger = document.getElementById('composer-model-trigger');
+        const logo = document.getElementById('composer-model-logo');
+        const name = document.getElementById('composer-model-name');
+        const menu = document.getElementById('composer-model-menu');
+        if (!trigger || !logo || !name || !menu) return;
+        if (!selected) {
+          name.textContent = 'Activa un modelo';
+          logo.src = PROVIDER_LOGOS.gemini;
+          menu.innerHTML = '<p class="px-3 py-4 text-sm text-slate-300">No hay modelos activos. Activa uno en Modelos.</p>';
+          return;
+        }
+        logo.src = PROVIDER_LOGOS[selected.provider] || PROVIDER_LOGOS.openrouter;
+        logo.alt = 'Logotipo oficial del proveedor ' + (PROVIDER_LABELS[selected.provider] || selected.provider);
+        name.textContent = selected.name;
+        menu.innerHTML = state.models.filter(model => model.enabled).map(model => {
+          const active = model.id === selected.id;
+          const provider = PROVIDER_LABELS[model.provider] || model.provider;
+          const ready = hasKeyFor(model.provider);
+          return `
+            <button type="button" class="composer-model-option" role="option" aria-selected="${active}" data-composer-model="${escapeHtml(model.id)}">
+              <img src="${PROVIDER_LOGOS[model.provider] || PROVIDER_LOGOS.openrouter}" alt="" loading="lazy">
+              <span><strong>${escapeHtml(model.name)}</strong><small>${escapeHtml(provider)} · ${ready ? 'Conectado' : 'Falta API key'}</small></span>
+              ${active ? '<i data-lucide="check" class="model-check"></i>' : ''}
+            </button>
+          `;
+        }).join('');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeComposerModelMenu() {
+        const trigger = document.getElementById('composer-model-trigger');
+        const menu = document.getElementById('composer-model-menu');
+        if (!trigger || !menu) return;
+        trigger.setAttribute('aria-expanded', 'false');
+        menu.classList.add('hidden');
       }
 
       function renderPipeline() {
@@ -1724,6 +1818,7 @@
       function renderAll() {
         renderTabs();
         renderStatusBar();
+        renderComposerModelPicker();
         renderPipeline();
         renderChat();
         renderModels();
@@ -1769,6 +1864,25 @@
         state.activeTab = 'settings';
         saveState();
         renderTabs();
+      });
+
+      document.getElementById('composer-model-trigger').addEventListener('click', () => {
+        const trigger = document.getElementById('composer-model-trigger');
+        const menu = document.getElementById('composer-model-menu');
+        const open = trigger.getAttribute('aria-expanded') !== 'true';
+        trigger.setAttribute('aria-expanded', String(open));
+        menu.classList.toggle('hidden', !open);
+      });
+      document.getElementById('composer-model-menu').addEventListener('click', event => {
+        const option = event.target.closest('[data-composer-model]');
+        if (!option) return;
+        state.selectedModelId = option.getAttribute('data-composer-model');
+        saveState();
+        renderComposerModelPicker();
+        closeComposerModelMenu();
+      });
+      document.addEventListener('click', event => {
+        if (!event.target.closest('.model-picker-wrap')) closeComposerModelMenu();
       });
 
       document.getElementById('prompt-form').addEventListener('submit', e => {
